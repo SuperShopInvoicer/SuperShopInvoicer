@@ -14,5 +14,9 @@
         ];
       };
     }) inputs.nixpkgs.legacyPackages;
+
+    formatter = builtins.mapAttrs (
+      sys: pkgs: pkgs.nixfmt-tree.override { settings.formatter.nixfmt.options = [ "-w 120" ]; }
+    ) inputs.nixpkgs.legacyPackages;
   };
 }
