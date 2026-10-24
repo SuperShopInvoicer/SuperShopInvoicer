@@ -22,7 +22,28 @@ namespace SuperShopInvoicer.Forms
 
         private void btnSave_Click(object sender, EventArgs e)
         {
-            // account creation logic goes here later
+            // Basic validation for now. Full account creation including access code check, potential hashing, saving to AppUsers) comes later
+            if (string.IsNullOrWhiteSpace(txtAccessCode.Text) ||
+                string.IsNullOrWhiteSpace(txtUserName.Text) ||
+                string.IsNullOrWhiteSpace(txtPassword.Text) ||
+                string.IsNullOrWhiteSpace(txtVerifyPassword.Text))
+            {
+                lblError.Text = "Please fill in all fields.";
+                lblError.Visible = true;
+                return;
+            }
+
+            if (txtPassword.Text != txtVerifyPassword.Text)
+            {
+                lblError.Text = "Passwords do not match. Try again.";
+                lblError.Visible = true;
+                return;
+            }
+
+            lblError.Visible = false;
+            MessageBox.Show("Account created (xxxxxxx).", "Create Account",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            this.Close();
         }
     }
 }
