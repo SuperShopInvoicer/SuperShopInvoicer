@@ -1,35 +1,31 @@
-using System;
-using System.Linq;
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Text;
 using System.Windows.Forms;
+
+using System.Linq;
 using Indy3ShopInvoicing.Services;
 
-namespace WinFormsApp1
+namespace SuperShopInvoicer.Forms
 {
-    public partial class Form1 : Form
+    public partial class WelcomeForm : Form
     {
-        public Form1()
+        public WelcomeForm()
         {
             InitializeComponent();
 
-            // Test the database connection when the form opens.
+            // Check the database connection when the app starts.
             TestDatabaseConnection();
         }
-        //public Form1()
-        //{
-        //    InitializeComponent();
 
-        //    MessageBox.Show(
-        //        "Form1 is running!",
-        //        "Test",
-        //        MessageBoxButtons.OK,
-        //        MessageBoxIcon.Information);
-        //}
         private void TestDatabaseConnection()
         {
             try
             {
                 using var db = DatabaseService.CreateContext();
-
                 var customerCount = db.Customers.Count();
 
                 MessageBox.Show(
@@ -46,6 +42,23 @@ namespace WinFormsApp1
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+        }
+
+        private void lblTitle_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void btnSignIn_Click(object sender, EventArgs e)
+        {
+            var signIn = new SignInForm();
+            signIn.ShowDialog();
+        }
+
+        private void btnCreateAccount_Click(object sender, EventArgs e)
+        {
+            var createAccount = new CreateAccountForm();
+            createAccount.ShowDialog();
         }
     }
 }
