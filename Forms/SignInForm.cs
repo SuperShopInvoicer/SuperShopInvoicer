@@ -25,11 +25,14 @@ namespace SuperShopInvoicer.Forms
             string pass = txtPassword.Text;
 
             // TEMPORARY DUMMY LOGIN for testing. Replacing with real DB + hashing later
-            if ((user == "Uggers69" && pass == "BowlingBall123") ||
-                (user == "employee" && pass == "employee"))
+            if (user == "admin" && pass == "admin")
             {
-                var dash = new DashboardForm();
-                dash.ShowDialog();
+                new DashboardForm(user, true).ShowDialog();
+                this.Close();
+            }
+            else if (user == "employee" && pass == "employee")
+            {
+                new DashboardForm(user, false).ShowDialog();
                 this.Close();
             }
             else
