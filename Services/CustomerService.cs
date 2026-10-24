@@ -133,6 +133,62 @@ public static class CustomerService
     // TODO: We may also want to be able to search for customers by their vehicle's VIN.
     //       This could be iffy considering vehicles could be resold
 
+    public static Customer ModifyCustomerName(int id, string firstName, string lastName)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var customer = db.Customers.Single(v => v.CustomerId == id);
+        customer.FirstName = firstName;
+        customer.LastName = lastName;
+
+        db.SaveChanges();
+        return customer;
+    }
+
+    public static Customer ModifyCustomerPhone(int id, string phone)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var customer = db.Customers.Single(v => v.CustomerId == id);
+        customer.Phone = phone;
+
+        db.SaveChanges();
+        return customer;
+    }
+
+    public static Customer ModifyCustomerEmail(int id, string email)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var customer = db.Customers.Single(v => v.CustomerId == id);
+        customer.Email = email;
+
+        db.SaveChanges();
+        return customer;
+    }
+
+    public static Customer ModifyCustomerAddress(
+        int id,
+        string addrLine1,
+        string addrLine2,
+        string city,
+        string state,
+        string zipCode
+    )
+    {
+        var db = DatabaseService.CreateContext();
+
+        var customer = db.Customers.Single(v => v.CustomerId == id);
+        customer.AddressLine1 = addrLine1;
+        customer.AddressLine2 = addrLine2;
+        customer.City = city;
+        customer.State = state;
+        customer.PostalCode = zipCode;
+
+        db.SaveChanges();
+        return customer;
+    }
+
     // TODO: Remove
     //       This function likely won't be used in the actual application and is here for testing
     public static int CustomerCount()
