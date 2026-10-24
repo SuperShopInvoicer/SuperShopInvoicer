@@ -52,7 +52,7 @@ public static class CustomerService
         string addrLine2,
         string city,
         string state,
-        string postcode
+        string zipCode
     )
     {
         var db = DatabaseService.CreateContext();
@@ -68,13 +68,70 @@ public static class CustomerService
             AddressLine2 = addrLine2,
             City = city,
             State = state,
-            PostalCode = postcode
+            PostalCode = zipCode
         };
 
         db.Customers.Add(customer);
         db.SaveChanges();
         return customer;
     }
+
+    // Get Customer by ID
+    public static Customer GetCustomer(int id)
+    {
+        var db = DatabaseService.CreateContext();
+        return db.Customers.Single(v => v.CustomerId == id);
+    }
+
+    // Get Customer by phone
+    public static Customer GetCustomerByPhone(string phone)
+    {
+        // TODO: We need to standardize phone numbers to make a search like this actually work, use E.164 standard
+        var db = DatabaseService.CreateContext();
+        return db.Customers.Single(v => v.Phone == phone);
+    }
+
+    // Get Customer by email
+    public static Customer GetCustomerByEmail(string email)
+    {
+        var db = DatabaseService.CreateContext();
+        return db.Customers.Single(v => v.Email == email);
+    }
+
+    // Get Customer by address
+    // Returns a list since multiple people may live at one address
+    public static List<Customer> GetCustomerByAddress(
+        string addrLine1,
+        string addrLine2,
+        string city,
+        string state,
+        string zipCode
+    )
+    {
+        Indy3ShopInvoicingContext db = DatabaseService.CreateContext();
+
+        // TODO: Addresses can be written in many different ways, we likely want to standardize this, fuzzy search, or
+        //       find some third-party API we can use instead
+        return db.Customers.Where(
+            v => v.AddressLine1 == addrLine1
+                && v.AddressLine2 == addrLine2
+                && v.City == city
+                && v.State == state
+                && v.PostalCode == zipCode
+        ).ToList();
+    }
+
+    // Get Customer by Name (First or Last)
+    // Returns a list since this information isn't unique
+    // This likely shouldn't be used ever, mostly for testing
+    public static List<Customer> GetCustomerByName(string firstName, string lastName)
+    {
+        Indy3ShopInvoicingContext db = DatabaseService.CreateContext();
+        return db.Customers.Where(v => v.FirstName == firstName && v.LastName == lastName).ToList();
+    }
+
+    // TODO: We may also want to be able to search for customers by their vehicle's VIN.
+    //       This could be iffy considering vehicles could be resold
 
     // TODO: Remove
     //       This function likely won't be used in the actual application and is here for testing
