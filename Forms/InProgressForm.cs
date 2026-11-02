@@ -13,6 +13,7 @@ namespace SuperShopInvoicer.Forms
         public InProgressForm()
         {
             InitializeComponent();
+<<<<<<< Updated upstream
             LoadDummyWorkOrders(); //TEMPORARY
         }
 
@@ -34,16 +35,39 @@ namespace SuperShopInvoicer.Forms
                 else if (status == "Completed")
                     row.Cells["colStatus"].Style.BackColor = Color.LightGreen;
             }
+=======
+
+            btnAdd.Click += btnAdd_Click;
+
+            LoadWorkOrders();
+        }
+
+        private void btnAdd_Click(object sender, EventArgs e)
+        {
+            using (WorkOrderForm form = new WorkOrderForm())
+            {
+                form.ShowDialog(this);
+            }
+
+            // This will basically refresh the list after the form closes.
+            LoadWorkOrders();
+        }
+
+        private void LoadWorkOrders()
+        {
+            // We will implement the database loading
+            // in Step 7.
+>>>>>>> Stashed changes
         }
 
         private void btnBack_Click(object sender, EventArgs e)
         {
-            this.Close();
+            Close();
         }
 
         private void btnSearch_Click(object sender, EventArgs e)
         {
-            //new SearchForm().ShowDialog();
+            // Search functionality can to be added later.
         }
     }
 }

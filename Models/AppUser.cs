@@ -9,7 +9,10 @@ public partial class AppUser
 
     public string Username { get; set; } = null!;
 
-    public string PasswordHash { get; set; } = null!;
+    // Delete line 12 when adding PasswordHashing
+    public string Password { get; set; } = string.Empty;
+
+    // public string PasswordHash { get; set; } = null!;
 
     public int RoleId { get; set; }
 

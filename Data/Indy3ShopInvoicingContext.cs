@@ -57,7 +57,12 @@ public partial class Indy3ShopInvoicingContext : DbContext
             entity.Property(e => e.UserId).HasColumnName("UserID");
             entity.Property(e => e.CreatedAt).HasPrecision(0);
             entity.Property(e => e.LastLoginAt).HasPrecision(0);
-            entity.Property(e => e.PasswordHash).HasMaxLength(255);
+
+            // Delete line 61 when Hashing is implemented
+            entity.Property(e => e.Password).HasMaxLength(255);
+
+            //entity.Property(e => e.PasswordHash).HasMaxLength(255);
+
             entity.Property(e => e.RoleId).HasColumnName("RoleID");
             entity.Property(e => e.Username).HasMaxLength(100);
 
@@ -199,10 +204,16 @@ public partial class Indy3ShopInvoicingContext : DbContext
         {
             entity.HasKey(e => e.AccessCodeId).HasName("PK__Registra__198FAA459C7DF9DF");
 
-            entity.HasIndex(e => e.AccessCodeHash, "UQ__Registra__7A0AE491B5DF6F7A").IsUnique();
+            // Delete line 206 when Hashing is available 
+            entity.HasIndex(e => e.AccessCode, "UQ__Registra__7A0AE491B5DF6F7A").IsUnique();
+            //entity.HasIndex(e => e.AccessCodeHash, "UQ__Registra__7A0AE491B5DF6F7A").IsUnique();
 
             entity.Property(e => e.AccessCodeId).HasColumnName("AccessCodeID");
-            entity.Property(e => e.AccessCodeHash).HasMaxLength(255);
+
+            // Delete line 214 when Hashing is available
+            entity.Property(e => e.AccessCode).HasMaxLength(255);
+            //entity.Property(e => e.AccessCodeHash).HasMaxLength(255);
+
             entity.Property(e => e.CreatedAt).HasPrecision(0);
             entity.Property(e => e.CreatedByUserId).HasColumnName("CreatedByUserID");
             entity.Property(e => e.ExpiresAt).HasPrecision(0);
