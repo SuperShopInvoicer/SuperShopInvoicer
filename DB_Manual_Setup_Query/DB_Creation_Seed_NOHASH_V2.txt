@@ -1,0 +1,626 @@
+
+/*
+=========================================================
+ INDY 3 SHOP INVOICING DATABASE
+=========================================================
+
+
+*/
+
+USE master;
+GO
+
+IF DB_ID(N'Indy_3_ShopInvoicingDb') IS NULL
+BEGIN
+    CREATE DATABASE Indy_3_ShopInvoicingDb;
+END;
+GO
+
+USE Indy_3_ShopInvoicingDb;
+GO
+
+SET NOCOUNT ON;
+GO
+
+/*=======================================================
+ 1. ROLES
+=======================================================*/
+
+CREATE TABLE dbo.Roles
+(
+    RoleID INT IDENTITY(1,1) NOT NULL,
+    RoleName NVARCHAR(50) NOT NULL,
+
+    CONSTRAINT PK_Roles PRIMARY KEY (RoleID),
+    CONSTRAINT UQ_Roles_RoleName UNIQUE (RoleName)
+);
+GO
+
+/*=======================================================
+ 2. APP USERS
+=======================================================*/
+
+CREATE TABLE dbo.AppUsers
+(
+    UserID INT IDENTITY(1,1) NOT NULL,
+    Username NVARCHAR(100) NOT NULL,
+    RoleID INT NOT NULL,
+    IsActive BIT NOT NULL
+        CONSTRAINT DF_AppUsers_IsActive DEFAULT (0),
+    CreatedAt DATETIME2(0) NOT NULL,
+    LastLoginAt DATETIME2(0) NULL,
+    [Password] NVARCHAR(255) NOT NULL,
+
+    CONSTRAINT PK_AppUsers PRIMARY KEY (UserID),
+    CONSTRAINT UQ_AppUsers_Username UNIQUE (Username),
+
+    CONSTRAINT FK_AppUsers_Roles
+        FOREIGN KEY (RoleID)
+        REFERENCES dbo.Roles(RoleID)
+);
+GO
+
+/*=======================================================
+ 3. CUSTOMERS
+=======================================================*/
+
+CREATE TABLE dbo.Customers
+(
+    CustomerID INT IDENTITY(1,1) NOT NULL,
+    FirstName NVARCHAR(100) NOT NULL,
+    LastName NVARCHAR(100) NOT NULL,
+    Phone NVARCHAR(30) NULL,
+    Email NVARCHAR(255) NULL,
+    AddressLine1 NVARCHAR(255) NULL,
+    AddressLine2 NVARCHAR(255) NULL,
+    City NVARCHAR(100) NULL,
+    State NVARCHAR(50) NULL,
+    PostalCode NVARCHAR(20) NULL,
+    CustomerNotes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+
+    CONSTRAINT PK_Customers PRIMARY KEY (CustomerID)
+);
+GO
+
+/*=======================================================
+ 4. DISTRIBUTORS
+=======================================================*/
+
+CREATE TABLE dbo.Distributors
+(
+    DistributorID INT IDENTITY(1,1) NOT NULL,
+    DistributorName NVARCHAR(150) NOT NULL,
+    Phone NVARCHAR(30) NULL,
+    Email NVARCHAR(255) NULL,
+    Website NVARCHAR(255) NULL,
+    AccountNumber NVARCHAR(100) NULL,
+    DistributorNotes NVARCHAR(MAX) NULL,
+
+    CONSTRAINT PK_Distributors PRIMARY KEY (DistributorID)
+);
+GO
+
+/*=======================================================
+ 5. PAYMENT TYPES
+=======================================================*/
+
+CREATE TABLE dbo.PaymentTypes
+(
+    PaymentTypeID INT IDENTITY(1,1) NOT NULL,
+    PaymentTypeName NVARCHAR(50) NOT NULL,
+    DefaultCardFeeRate FLOAT NOT NULL,
+    RequiresFeeDecision BIT NOT NULL
+        CONSTRAINT DF_PaymentTypes_RequiresFeeDecision DEFAULT (0),
+
+    CONSTRAINT PK_PaymentTypes PRIMARY KEY (PaymentTypeID),
+    CONSTRAINT UQ_PaymentTypes_Name UNIQUE (PaymentTypeName)
+);
+GO
+
+/*=======================================================
+ 6. TECHNICIANS
+=======================================================*/
+
+CREATE TABLE dbo.Technicians
+(
+    TechnicianID INT IDENTITY(1,1) NOT NULL,
+    EmployeeNumber NVARCHAR(50) NOT NULL,
+    FirstName NVARCHAR(100) NOT NULL,
+    LastName NVARCHAR(100) NOT NULL,
+    IsActive BIT NOT NULL
+        CONSTRAINT DF_Technicians_IsActive DEFAULT (0),
+
+    CONSTRAINT PK_Technicians PRIMARY KEY (TechnicianID),
+    CONSTRAINT UQ_Technicians_EmployeeNumber UNIQUE (EmployeeNumber)
+);
+GO
+
+/*=======================================================
+ 7. REGISTRATION ACCESS CODES
+=======================================================*/
+
+CREATE TABLE dbo.RegistrationAccessCodes
+(
+    AccessCodeID INT IDENTITY(1,1) NOT NULL,
+    IsUsed BIT NOT NULL
+        CONSTRAINT DF_RegistrationAccessCodes_IsUsed DEFAULT (0),
+    ExpiresAt DATETIME2(0) NULL,
+    CreatedByUserID INT NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+    UsedAt DATETIME2(0) NULL,
+    AccessCode NVARCHAR(255) NOT NULL,
+
+    CONSTRAINT PK_RegistrationAccessCodes
+        PRIMARY KEY (AccessCodeID),
+
+    CONSTRAINT UQ_RegistrationAccessCodes_AccessCode
+        UNIQUE (AccessCode),
+
+    CONSTRAINT FK_AccessCodes_AppUsers
+        FOREIGN KEY (CreatedByUserID)
+        REFERENCES dbo.AppUsers(UserID)
+);
+GO
+
+/*=======================================================
+ 8. VEHICLES
+=======================================================*/
+
+CREATE TABLE dbo.Vehicles
+(
+    VehicleID INT IDENTITY(1,1) NOT NULL,
+    CustomerID INT NOT NULL,
+    VIN NVARCHAR(17) NULL,
+    ModelYear INT NULL,
+    Make NVARCHAR(100) NULL,
+    Model NVARCHAR(100) NULL,
+    TrimLevel NVARCHAR(100) NULL,
+    LicensePlate NVARCHAR(20) NULL,
+    LicenseState NVARCHAR(50) NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+
+    CONSTRAINT PK_Vehicles PRIMARY KEY (VehicleID),
+    CONSTRAINT UQ_Vehicles_VIN UNIQUE (VIN),
+
+    CONSTRAINT FK_Vehicles_Customers
+        FOREIGN KEY (CustomerID)
+        REFERENCES dbo.Customers(CustomerID)
+);
+GO
+
+/*=======================================================
+ 9. WORK ORDERS
+=======================================================*/
+
+CREATE TABLE dbo.WorkOrders
+(
+    WorkOrderID INT IDENTITY(1,1) NOT NULL,
+    CustomerID INT NOT NULL,
+    VehicleID INT NOT NULL,
+    CreatedByUserID INT NOT NULL,
+    Status NVARCHAR(20) NOT NULL,
+    StatusPin NVARCHAR(20) NULL,
+    StartedAt DATETIME2(0) NOT NULL,
+    CompletedAt DATETIME2(0) NULL,
+    CustomerNotes NVARCHAR(MAX) NULL,
+    EmployeeNotes NVARCHAR(MAX) NULL,
+    Subtotal MONEY NOT NULL,
+    CardFees MONEY NOT NULL,
+    TotalDue MONEY NOT NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+    UpdatedAt DATETIME2(0) NOT NULL,
+
+    CONSTRAINT PK_WorkOrders PRIMARY KEY (WorkOrderID),
+
+    CONSTRAINT FK_WorkOrders_AppUsers
+        FOREIGN KEY (CreatedByUserID)
+        REFERENCES dbo.AppUsers(UserID),
+
+    CONSTRAINT FK_WorkOrders_Customers
+        FOREIGN KEY (CustomerID)
+        REFERENCES dbo.Customers(CustomerID),
+
+    CONSTRAINT FK_WorkOrders_Vehicles
+        FOREIGN KEY (VehicleID)
+        REFERENCES dbo.Vehicles(VehicleID)
+);
+GO
+
+/*=======================================================
+ 10. INVOICES
+=======================================================*/
+
+CREATE TABLE dbo.Invoices
+(
+    InvoiceID INT IDENTITY(1,1) NOT NULL,
+    InvoiceNumber NVARCHAR(50) NOT NULL,
+    WorkOrderID INT NOT NULL,
+    CreatedByUserID INT NOT NULL,
+    InvoiceDate DATETIME2(0) NOT NULL,
+    IsFinalized BIT NOT NULL
+        CONSTRAINT DF_Invoices_IsFinalized DEFAULT (0),
+    CustomerNameSnapshot NVARCHAR(201) NULL,
+    CustomerPhoneSnapshot NVARCHAR(30) NULL,
+    VehicleDescriptionSnapshot NVARCHAR(255) NULL,
+    VINSnapshot NVARCHAR(17) NULL,
+    Subtotal MONEY NOT NULL,
+    CardFees MONEY NOT NULL,
+    TotalDue MONEY NOT NULL,
+    AmountPaid MONEY NOT NULL,
+    RemainingBalance MONEY NOT NULL,
+    InvoiceNotes NVARCHAR(MAX) NULL,
+
+    CONSTRAINT PK_Invoices PRIMARY KEY (InvoiceID),
+    CONSTRAINT UQ_Invoices_WorkOrder UNIQUE (WorkOrderID),
+    CONSTRAINT UQ_Invoices_InvoiceNumber UNIQUE (InvoiceNumber),
+
+    CONSTRAINT FK_Invoices_AppUsers
+        FOREIGN KEY (CreatedByUserID)
+        REFERENCES dbo.AppUsers(UserID),
+
+    CONSTRAINT FK_Invoices_WorkOrders
+        FOREIGN KEY (WorkOrderID)
+        REFERENCES dbo.WorkOrders(WorkOrderID)
+);
+GO
+
+/*=======================================================
+ 11. INVOICE LINE ITEMS
+=======================================================*/
+
+CREATE TABLE dbo.InvoiceLineItems
+(
+    InvoiceLineItemID INT IDENTITY(1,1) NOT NULL,
+    InvoiceID INT NOT NULL,
+    LineType NVARCHAR(30) NOT NULL,
+    Description NVARCHAR(255) NOT NULL,
+    PartNumber NVARCHAR(100) NULL,
+    Quantity FLOAT NOT NULL,
+    UnitPrice MONEY NOT NULL,
+    LineTotal MONEY NOT NULL,
+
+    CONSTRAINT PK_InvoiceLineItems
+        PRIMARY KEY (InvoiceLineItemID),
+
+    CONSTRAINT FK_InvoiceLines_Invoices
+        FOREIGN KEY (InvoiceID)
+        REFERENCES dbo.Invoices(InvoiceID)
+);
+GO
+
+/*=======================================================
+ 12. PAYMENTS
+=======================================================*/
+
+CREATE TABLE dbo.Payments
+(
+    PaymentID INT IDENTITY(1,1) NOT NULL,
+    WorkOrderID INT NOT NULL,
+    PaymentTypeID INT NOT NULL,
+    RecordedByUserID INT NOT NULL,
+    PaymentDate DATETIME2(0) NOT NULL,
+    PaymentAmount MONEY NOT NULL,
+    CardFeeRate FLOAT NOT NULL,
+    CardFeeAmount MONEY NOT NULL,
+    TotalCharged MONEY NOT NULL,
+    Remarks NVARCHAR(MAX) NULL,
+
+    CONSTRAINT PK_Payments PRIMARY KEY (PaymentID),
+
+    CONSTRAINT FK_Payments_AppUsers
+        FOREIGN KEY (RecordedByUserID)
+        REFERENCES dbo.AppUsers(UserID),
+
+    CONSTRAINT FK_Payments_PaymentTypes
+        FOREIGN KEY (PaymentTypeID)
+        REFERENCES dbo.PaymentTypes(PaymentTypeID),
+
+    CONSTRAINT FK_Payments_WorkOrders
+        FOREIGN KEY (WorkOrderID)
+        REFERENCES dbo.WorkOrders(WorkOrderID)
+);
+GO
+
+/*=======================================================
+ 13. WORK ORDER LABOR
+=======================================================*/
+
+CREATE TABLE dbo.WorkOrderLabor
+(
+    LaborID INT IDENTITY(1,1) NOT NULL,
+    WorkOrderID INT NOT NULL,
+    TechnicianID INT NULL,
+    LaborTitle NVARCHAR(255) NOT NULL,
+    LaborHours FLOAT NOT NULL,
+    HourlyRate MONEY NOT NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+
+    CONSTRAINT PK_WorkOrderLabor PRIMARY KEY (LaborID),
+
+    CONSTRAINT FK_WOLabor_Technicians
+        FOREIGN KEY (TechnicianID)
+        REFERENCES dbo.Technicians(TechnicianID),
+
+    CONSTRAINT FK_WOLabor_WorkOrders
+        FOREIGN KEY (WorkOrderID)
+        REFERENCES dbo.WorkOrders(WorkOrderID)
+);
+GO
+
+/*=======================================================
+ 14. WORK ORDER NOTES
+=======================================================*/
+
+CREATE TABLE dbo.WorkOrderNotes
+(
+    NoteID INT IDENTITY(1,1) NOT NULL,
+    WorkOrderID INT NOT NULL,
+    UserID INT NOT NULL,
+    NoteType NVARCHAR(20) NOT NULL,
+    NoteText NVARCHAR(MAX) NOT NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+    UpdatedAt DATETIME2(0) NULL,
+
+    CONSTRAINT PK_WorkOrderNotes PRIMARY KEY (NoteID),
+
+    CONSTRAINT FK_WONotes_AppUsers
+        FOREIGN KEY (UserID)
+        REFERENCES dbo.AppUsers(UserID),
+
+    CONSTRAINT FK_WONotes_WorkOrders
+        FOREIGN KEY (WorkOrderID)
+        REFERENCES dbo.WorkOrders(WorkOrderID)
+);
+GO
+
+/*=======================================================
+ 15. WORK ORDER PARTS
+=======================================================*/
+
+CREATE TABLE dbo.WorkOrderParts
+(
+    WorkOrderPartID INT IDENTITY(1,1) NOT NULL,
+    WorkOrderID INT NOT NULL,
+    DistributorID INT NULL,
+    PartName NVARCHAR(255) NOT NULL,
+    PartNumber NVARCHAR(100) NULL,
+    Quantity FLOAT NOT NULL,
+    UnitPrice MONEY NOT NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+
+    CONSTRAINT PK_WorkOrderParts PRIMARY KEY (WorkOrderPartID),
+
+    CONSTRAINT FK_WOParts_Distributors
+        FOREIGN KEY (DistributorID)
+        REFERENCES dbo.Distributors(DistributorID),
+
+    CONSTRAINT FK_WOParts_WorkOrders
+        FOREIGN KEY (WorkOrderID)
+        REFERENCES dbo.WorkOrders(WorkOrderID)
+);
+GO
+
+/*=======================================================
+ 16. WORK ORDER TECHNICIANS
+=======================================================*/
+
+CREATE TABLE dbo.WorkOrderTechnicians
+(
+    WorkOrderTechnicianID INT IDENTITY(1,1) NOT NULL,
+    WorkOrderID INT NOT NULL,
+    TechnicianID INT NOT NULL,
+
+    CONSTRAINT PK_WorkOrderTechnicians
+        PRIMARY KEY (WorkOrderTechnicianID),
+
+    CONSTRAINT FK_WOTech_Technicians
+        FOREIGN KEY (TechnicianID)
+        REFERENCES dbo.Technicians(TechnicianID),
+
+    CONSTRAINT FK_WOTech_WorkOrders
+        FOREIGN KEY (WorkOrderID)
+        REFERENCES dbo.WorkOrders(WorkOrderID)
+);
+GO
+
+/*=======================================================
+ 17. WORK ORDER WASTE
+=======================================================*/
+
+CREATE TABLE dbo.WorkOrderWaste
+(
+    WasteID INT IDENTITY(1,1) NOT NULL,
+    WorkOrderID INT NOT NULL,
+    WasteTitle NVARCHAR(255) NOT NULL,
+    Quantity FLOAT NOT NULL,
+    UnitPrice MONEY NOT NULL,
+    CreatedAt DATETIME2(0) NOT NULL,
+
+    CONSTRAINT PK_WorkOrderWaste PRIMARY KEY (WasteID),
+
+    CONSTRAINT FK_WOWaste_WorkOrders
+        FOREIGN KEY (WorkOrderID)
+        REFERENCES dbo.WorkOrders(WorkOrderID)
+);
+GO
+
+/*=======================================================
+ 18. ADDITIONAL INDEXES
+=======================================================*/
+
+CREATE NONCLUSTERED INDEX IX_Customers_Name
+ON dbo.Customers (LastName, FirstName);
+GO
+
+CREATE NONCLUSTERED INDEX IX_Customers_Phone
+ON dbo.Customers (Phone);
+GO
+
+CREATE NONCLUSTERED INDEX IX_Payments_WorkOrder
+ON dbo.Payments (WorkOrderID);
+GO
+
+CREATE NONCLUSTERED INDEX IX_Notes_WorkOrder
+ON dbo.WorkOrderNotes (WorkOrderID);
+GO
+
+CREATE NONCLUSTERED INDEX IX_WorkOrders_Customer
+ON dbo.WorkOrders (CustomerID);
+GO
+
+CREATE NONCLUSTERED INDEX IX_WorkOrders_Status
+ON dbo.WorkOrders (Status);
+GO
+
+CREATE NONCLUSTERED INDEX IX_WorkOrders_Vehicle
+ON dbo.WorkOrders (VehicleID);
+GO
+
+/*=======================================================
+ 19. INSERT INITIAL ROLES
+=======================================================*/
+
+SET IDENTITY_INSERT dbo.Roles ON;
+
+INSERT INTO dbo.Roles (RoleID, RoleName)
+VALUES
+    (1, N'Admin'),
+    (2, N'Employee');
+
+SET IDENTITY_INSERT dbo.Roles OFF;
+GO
+
+/*=======================================================
+ 20. INSERT PAYMENT TYPES
+=======================================================*/
+
+SET IDENTITY_INSERT dbo.PaymentTypes ON;
+
+INSERT INTO dbo.PaymentTypes
+(
+    PaymentTypeID,
+    PaymentTypeName,
+    DefaultCardFeeRate,
+    RequiresFeeDecision
+)
+VALUES
+    (1, N'Cash', 0, 0),
+    (2, N'Zelle', 0, 0),
+    (3, N'Card', 0.035, 0),
+    (4, N'Other', 0, 1);
+
+SET IDENTITY_INSERT dbo.PaymentTypes OFF;
+GO
+
+/*=======================================================
+ 21. INSERT REGISTRATION ACCESS CODE
+=======================================================*/
+
+SET IDENTITY_INSERT dbo.RegistrationAccessCodes ON;
+
+INSERT INTO dbo.RegistrationAccessCodes
+(
+    AccessCodeID,
+    IsUsed,
+    ExpiresAt,
+    CreatedByUserID,
+    CreatedAt,
+    UsedAt,
+    AccessCode
+)
+VALUES
+(
+    1,
+    0,
+    NULL,
+    NULL,
+    '2026-11-02T00:42:39',
+    NULL,
+    N'SSI-NEW-ACCOUNT-2026-1234-5678'
+);
+
+SET IDENTITY_INSERT dbo.RegistrationAccessCodes OFF;
+GO
+
+/*=======================================================
+ 22. DATABASE SETTINGS
+=======================================================*/
+
+ALTER DATABASE Indy_3_ShopInvoicingDb
+SET AUTO_CLOSE OFF;
+GO
+
+ALTER DATABASE Indy_3_ShopInvoicingDb
+SET AUTO_SHRINK OFF;
+GO
+
+ALTER DATABASE Indy_3_ShopInvoicingDb
+SET AUTO_UPDATE_STATISTICS ON;
+GO
+
+ALTER DATABASE Indy_3_ShopInvoicingDb
+SET RECOVERY FULL;
+GO
+
+ALTER DATABASE Indy_3_ShopInvoicingDb
+SET PAGE_VERIFY CHECKSUM;
+GO
+
+ALTER DATABASE Indy_3_ShopInvoicingDb
+SET READ_WRITE;
+GO
+
+/*=======================================================
+ 23. VERIFY IDENTITY VALUES
+=======================================================*/
+
+DBCC CHECKIDENT ('dbo.Roles', RESEED);
+GO
+
+DBCC CHECKIDENT ('dbo.PaymentTypes', RESEED);
+GO
+
+DBCC CHECKIDENT ('dbo.RegistrationAccessCodes', RESEED);
+GO
+
+/*=======================================================
+ 24. FINAL VERIFICATION
+=======================================================*/
+
+SELECT
+    DB_NAME() AS DatabaseName,
+    COUNT(*) AS TotalTables
+FROM sys.tables
+WHERE is_ms_shipped = 0;
+GO
+
+SELECT
+    'Roles' AS TableName,
+    COUNT(*) AS TotalRecords
+FROM dbo.Roles
+
+UNION ALL
+
+SELECT
+    'PaymentTypes',
+    COUNT(*)
+FROM dbo.PaymentTypes
+
+UNION ALL
+
+SELECT
+    'RegistrationAccessCodes',
+    COUNT(*)
+FROM dbo.RegistrationAccessCodes;
+GO
+
+SELECT
+    name AS TableName
+FROM sys.tables
+WHERE is_ms_shipped = 0
+ORDER BY name;
+GO
+
+PRINT 'SUCCESS: Indy 3 Shop Invoicing Database installation completed.';
+GO
