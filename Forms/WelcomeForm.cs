@@ -52,7 +52,9 @@ namespace SuperShopInvoicer.Forms
         private void btnSignIn_Click(object sender, EventArgs e)
         {
             var signIn = new SignInForm();
+            this.Hide(); // don't leave Welcome open behind Sign In / Dashboard
             signIn.ShowDialog();
+            this.Show(); // back to Welcome after Cancel or Sign Out
         }
 
         private void btnCreateAccount_Click(object sender, EventArgs e)

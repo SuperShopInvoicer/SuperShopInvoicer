@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -13,6 +13,7 @@ namespace SuperShopInvoicer.Forms
         public CreateAccountForm()
         {
             InitializeComponent();
+            AcceptButton = btnSave; // pressing Enter triggers Save
         }
 
         private void btnCancel_Click(object sender, EventArgs e)
@@ -22,7 +23,11 @@ namespace SuperShopInvoicer.Forms
 
         private void btnSave_Click(object sender, EventArgs e)
         {
-            // Basic validation for now. Full account creation including access code check, potential hashing, saving to AppUsers) comes later
+            // TODO (EF Core): call AuthenticationService.CreateAccount(accessCode, username, password).
+
+            // Kofi: check the access code, reject a username that's already taken, hash password and insert the AppUser
+
+            // Me: validate the code is 10 digits before calling
             if (string.IsNullOrWhiteSpace(txtAccessCode.Text) ||
                 string.IsNullOrWhiteSpace(txtUserName.Text) ||
                 string.IsNullOrWhiteSpace(txtPassword.Text) ||

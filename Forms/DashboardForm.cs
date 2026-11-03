@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -15,6 +15,7 @@ namespace SuperShopInvoicer.Forms
         {
             InitializeComponent();
         }
+        // TODO (Me): AppSession already holds username/isAdmin
         public DashboardForm(string username, bool isAdmin)
         {
             InitializeComponent();
@@ -29,6 +30,7 @@ namespace SuperShopInvoicer.Forms
 
         private void btnSignOut_Click(object sender, EventArgs e)
         {
+            // TODO (Me): reset AppSession before closing so the next sign in starts clean ***
             this.Close();
         }
 
@@ -37,9 +39,24 @@ namespace SuperShopInvoicer.Forms
             new InProgressForm().ShowDialog();
         }
 
+        private void btnCompleted_Click(object sender, EventArgs e)
+        {
+            new CompletedForm().ShowDialog();
+        }
+
         private void btnSearch_Click(object sender, EventArgs e)
         {
-            //new SearchForm().ShowDialog();
+            new SearchForm().ShowDialog();
+        }
+
+        private void btnUserSettings_Click(object sender, EventArgs e)
+        {
+            new UserSettingsForm().ShowDialog();
+        }
+
+        private void btnEditUsers_Click(object sender, EventArgs e)
+        {
+            new EditUsersForm().ShowDialog();
         }
     }
 }
