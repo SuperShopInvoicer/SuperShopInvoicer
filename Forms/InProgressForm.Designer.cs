@@ -19,12 +19,10 @@
         {
             btnBack = new Button();
             btnCompleted = new Button();
-            btnEditUsers = new Button();
-            btnPowerBi = new Button();
             btnSearch = new Button();
+            btnPowerBi = new Button();
             lblTitle = new Label();
             lblUserName = new Label();
-            btnEdit = new Button();
             btnAdd = new Button();
             btnRemove = new Button();
             btnOpen = new Button();
@@ -55,15 +53,17 @@
             btnCompleted.TabIndex = 1;
             btnCompleted.Text = "Completed";
             btnCompleted.UseVisualStyleBackColor = true;
+            btnCompleted.Click += btnCompleted_Click;
             // 
-            // btnEditUsers
+            // btnSearch
             // 
-            btnEditUsers.Location = new Point(212, 12);
-            btnEditUsers.Name = "btnEditUsers";
-            btnEditUsers.Size = new Size(94, 29);
-            btnEditUsers.TabIndex = 2;
-            btnEditUsers.Text = "Edit Users";
-            btnEditUsers.UseVisualStyleBackColor = true;
+            btnSearch.Location = new Point(212, 12);
+            btnSearch.Name = "btnSearch";
+            btnSearch.Size = new Size(94, 29);
+            btnSearch.TabIndex = 2;
+            btnSearch.Text = "Search";
+            btnSearch.UseVisualStyleBackColor = true;
+            btnSearch.Click += btnSearch_Click;
             // 
             // btnPowerBi
             // 
@@ -74,16 +74,6 @@
             btnPowerBi.Text = "Power Bi";
             btnPowerBi.UseVisualStyleBackColor = true;
             // 
-            // btnSearch
-            // 
-            btnSearch.Location = new Point(412, 12);
-            btnSearch.Name = "btnSearch";
-            btnSearch.Size = new Size(94, 29);
-            btnSearch.TabIndex = 4;
-            btnSearch.Text = "Search";
-            btnSearch.UseVisualStyleBackColor = true;
-            btnSearch.Click += btnSearch_Click;
-            // 
             // lblTitle
             // 
             lblTitle.AutoSize = true;
@@ -91,7 +81,7 @@
             lblTitle.Location = new Point(600, 14);
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(106, 25);
-            lblTitle.TabIndex = 5;
+            lblTitle.TabIndex = 4;
             lblTitle.Text = "In Progress";
             // 
             // lblUserName
@@ -100,42 +90,33 @@
             lblUserName.Location = new Point(1040, 18);
             lblUserName.Name = "lblUserName";
             lblUserName.Size = new Size(70, 15);
-            lblUserName.TabIndex = 6;
+            lblUserName.TabIndex = 5;
             lblUserName.Text = "(UserName)";
-            // 
-            // btnEdit
-            // 
-            btnEdit.Location = new Point(12, 50);
-            btnEdit.Name = "btnEdit";
-            btnEdit.Size = new Size(94, 29);
-            btnEdit.TabIndex = 7;
-            btnEdit.Text = "Edit";
-            btnEdit.UseVisualStyleBackColor = true;
             // 
             // btnAdd
             // 
-            btnAdd.Location = new Point(112, 50);
+            btnAdd.Location = new Point(12, 50);
             btnAdd.Name = "btnAdd";
             btnAdd.Size = new Size(94, 29);
-            btnAdd.TabIndex = 8;
+            btnAdd.TabIndex = 7;
             btnAdd.Text = "Add";
             btnAdd.UseVisualStyleBackColor = true;
             // 
             // btnRemove
             // 
-            btnRemove.Location = new Point(212, 50);
+            btnRemove.Location = new Point(112, 50);
             btnRemove.Name = "btnRemove";
             btnRemove.Size = new Size(94, 29);
-            btnRemove.TabIndex = 9;
+            btnRemove.TabIndex = 8;
             btnRemove.Text = "Remove";
             btnRemove.UseVisualStyleBackColor = true;
             // 
             // btnOpen
             // 
-            btnOpen.Location = new Point(312, 50);
+            btnOpen.Location = new Point(212, 50);
             btnOpen.Name = "btnOpen";
             btnOpen.Size = new Size(94, 29);
-            btnOpen.TabIndex = 10;
+            btnOpen.TabIndex = 9;
             btnOpen.Text = "Open";
             btnOpen.UseVisualStyleBackColor = true;
             // 
@@ -151,7 +132,8 @@
             dgvWorkOrders.RowHeadersVisible = false;
             dgvWorkOrders.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvWorkOrders.Size = new Size(1160, 440);
-            dgvWorkOrders.TabIndex = 11;
+            dgvWorkOrders.TabIndex = 10;
+            dgvWorkOrders.CellDoubleClick += dgvWorkOrders_CellDoubleClick;
             // 
             // colStatus
             // 
@@ -192,12 +174,10 @@
             Controls.Add(btnOpen);
             Controls.Add(btnRemove);
             Controls.Add(btnAdd);
-            Controls.Add(btnEdit);
             Controls.Add(lblUserName);
             Controls.Add(lblTitle);
-            Controls.Add(btnSearch);
             Controls.Add(btnPowerBi);
-            Controls.Add(btnEditUsers);
+            Controls.Add(btnSearch);
             Controls.Add(btnCompleted);
             Controls.Add(btnBack);
             Name = "InProgressForm";
@@ -212,12 +192,10 @@
 
         private Button btnBack;
         private Button btnCompleted;
-        private Button btnEditUsers;
-        private Button btnPowerBi;
         private Button btnSearch;
+        private Button btnPowerBi;
         private Label lblTitle;
         private Label lblUserName;
-        private Button btnEdit;
         private Button btnAdd;
         private Button btnRemove;
         private Button btnOpen;
