@@ -1,4 +1,3 @@
-
 namespace SuperShopInvoicer.Forms
 {
     partial class SearchForm
@@ -11,7 +10,6 @@ namespace SuperShopInvoicer.Forms
             {
                 components.Dispose();
             }
-
             base.Dispose(disposing);
         }
 
@@ -32,11 +30,8 @@ namespace SuperShopInvoicer.Forms
             colDate = new DataGridViewTextBoxColumn();
             colCustomerName = new DataGridViewTextBoxColumn();
             colVehicleModel = new DataGridViewTextBoxColumn();
-            colWorkOrderId = new DataGridViewTextBoxColumn();
-
             ((System.ComponentModel.ISupportInitialize)dgvResults).BeginInit();
             SuspendLayout();
-
             //
             // btnBack
             //
@@ -47,7 +42,6 @@ namespace SuperShopInvoicer.Forms
             btnBack.Text = "Back";
             btnBack.UseVisualStyleBackColor = true;
             btnBack.Click += btnBack_Click;
-
             //
             // lblTitle
             //
@@ -58,7 +52,6 @@ namespace SuperShopInvoicer.Forms
             lblTitle.Size = new Size(60, 25);
             lblTitle.TabIndex = 1;
             lblTitle.Text = "Search";
-
             //
             // lblUserName
             //
@@ -68,7 +61,6 @@ namespace SuperShopInvoicer.Forms
             lblUserName.Size = new Size(70, 15);
             lblUserName.TabIndex = 2;
             lblUserName.Text = "(UserName)";
-
             //
             // lblSearchBy
             //
@@ -78,7 +70,6 @@ namespace SuperShopInvoicer.Forms
             lblSearchBy.Size = new Size(62, 15);
             lblSearchBy.TabIndex = 3;
             lblSearchBy.Text = "Search by:";
-
             //
             // cmbSearchBy
             //
@@ -87,7 +78,6 @@ namespace SuperShopInvoicer.Forms
             cmbSearchBy.Name = "cmbSearchBy";
             cmbSearchBy.Size = new Size(160, 23);
             cmbSearchBy.TabIndex = 4;
-
             //
             // txtSearch
             //
@@ -95,7 +85,6 @@ namespace SuperShopInvoicer.Forms
             txtSearch.Name = "txtSearch";
             txtSearch.Size = new Size(300, 23);
             txtSearch.TabIndex = 5;
-
             //
             // btnSearch
             //
@@ -106,96 +95,57 @@ namespace SuperShopInvoicer.Forms
             btnSearch.Text = "Search";
             btnSearch.UseVisualStyleBackColor = true;
             btnSearch.Click += btnSearch_Click;
-
             //
             // dgvResults
             //
             dgvResults.AllowUserToAddRows = false;
-
-            dgvResults.AutoSizeColumnsMode =
-                DataGridViewAutoSizeColumnsMode.Fill;
-
-            dgvResults.ColumnHeadersHeightSizeMode =
-                DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-
-            // Add all of the columns to the search results grid.
-            // The work order ID column is hidden from the user.
-            dgvResults.Columns.AddRange(
-                new DataGridViewColumn[]
-                {
-                    colStatus,
-                    colWorkNumber,
-                    colDate,
-                    colCustomerName,
-                    colVehicleModel,
-                    colWorkOrderId
-                });
-
+            dgvResults.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvResults.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvResults.Columns.AddRange(new DataGridViewColumn[] { colStatus, colWorkNumber, colDate, colCustomerName, colVehicleModel });
             dgvResults.Location = new Point(12, 90);
             dgvResults.Name = "dgvResults";
             dgvResults.ReadOnly = true;
             dgvResults.RowHeadersVisible = false;
-
-            dgvResults.SelectionMode =
-                DataGridViewSelectionMode.FullRowSelect;
-
+            dgvResults.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvResults.Size = new Size(1160, 440);
             dgvResults.TabIndex = 7;
-
-            // Open the selected work order when double-clicked.
             dgvResults.CellDoubleClick += dgvResults_CellDoubleClick;
-
             //
             // colStatus
             //
             colStatus.HeaderText = "Status";
             colStatus.Name = "colStatus";
             colStatus.ReadOnly = true;
-
             //
             // colWorkNumber
             //
             colWorkNumber.HeaderText = "Work #";
             colWorkNumber.Name = "colWorkNumber";
             colWorkNumber.ReadOnly = true;
-
             //
             // colDate
             //
             colDate.HeaderText = "Date";
             colDate.Name = "colDate";
             colDate.ReadOnly = true;
-
             //
             // colCustomerName
             //
             colCustomerName.HeaderText = "Customer Name";
             colCustomerName.Name = "colCustomerName";
             colCustomerName.ReadOnly = true;
-
             //
             // colVehicleModel
             //
             colVehicleModel.HeaderText = "Vehicle Model";
             colVehicleModel.Name = "colVehicleModel";
             colVehicleModel.ReadOnly = true;
-
-            //
-            // colWorkOrderId
-            //
-
-            colWorkOrderId.HeaderText = "Work Order ID";
-            colWorkOrderId.Name = "colWorkOrderId";
-            colWorkOrderId.ReadOnly = true;
-            colWorkOrderId.Visible = false;
-
             //
             // SearchForm
             //
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1184, 561);
-
             Controls.Add(dgvResults);
             Controls.Add(btnSearch);
             Controls.Add(txtSearch);
@@ -204,13 +154,10 @@ namespace SuperShopInvoicer.Forms
             Controls.Add(lblUserName);
             Controls.Add(lblTitle);
             Controls.Add(btnBack);
-
             Name = "SearchForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Search";
-
             ((System.ComponentModel.ISupportInitialize)dgvResults).EndInit();
-
             ResumeLayout(false);
             PerformLayout();
         }
@@ -230,6 +177,5 @@ namespace SuperShopInvoicer.Forms
         private DataGridViewTextBoxColumn colDate;
         private DataGridViewTextBoxColumn colCustomerName;
         private DataGridViewTextBoxColumn colVehicleModel;
-        private DataGridViewTextBoxColumn colWorkOrderId;
     }
 }

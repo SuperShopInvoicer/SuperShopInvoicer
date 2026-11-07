@@ -57,7 +57,7 @@ public partial class Indy3ShopInvoicingContext : DbContext
             entity.Property(e => e.UserId).HasColumnName("UserID");
             entity.Property(e => e.CreatedAt).HasPrecision(0);
             entity.Property(e => e.LastLoginAt).HasPrecision(0);
-            entity.Property(e => e.PasswordHash).HasColumnName("Password").HasMaxLength(255);
+            entity.Property(e => e.PasswordHash).HasMaxLength(255);
             entity.Property(e => e.RoleId).HasColumnName("RoleID");
             entity.Property(e => e.Username).HasMaxLength(100);
 

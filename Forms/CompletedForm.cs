@@ -1,9 +1,6 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using System.Linq;
-using Microsoft.EntityFrameworkCore;
-using Indy3ShopInvoicing.Services;
 
 namespace SuperShopInvoicer.Forms
 {
@@ -16,40 +13,19 @@ namespace SuperShopInvoicer.Forms
             if (!AppSession.IsAdmin) btnPowerBi.Visible = false;
             colStatus.DefaultCellStyle.BackColor = Color.LightGreen;
             // TODO (EF Core): replace with WorkOrderService.GetCompleted() which will fetch all work orders with completed status, organized by date completed
-            LoadCompletedOrders();
-            Activated += (s, e) => LoadCompletedOrders();
+            LoadDummyCompletedOrders();
         }
 
         // TODO (Me, EF Core branch): need to add a hidden colWorkOrderId column in the Designer
         // so buttons and double-click read the int from colWorkOrderId. Services take the int ID, not "WO-xxxx"
-       
-        /* --------------------------------------------------------------------------------------------------------
-        //private void LoadDummyCompletedOrders() // To be changed
-        //{
-        //    dgvWorkOrders.Rows.Add("Completed", "WO-1001", "2026-04-12", "Cristiano Ronaldo", "Bugatti Chiron");
-        //    dgvWorkOrders.Rows.Add("Completed", "WO-1002", "2026-05-03", "Cristiano Ronaldo", "Ferrari 488");
-        //    dgvWorkOrders.Rows.Add("Completed", "WO-1003", "2026-05-20", "Do Nguyen", "Honda Civic");
-        //    dgvWorkOrders.Rows.Add("Completed", "WO-1004", "2026-06-15", "Viet Nguyen", "Toyota Camry");
-        //    dgvWorkOrders.Rows.Add("Completed", "WO-1005", "2026-07-02", "Artemio Prieto", "Ford F-150");
-        //}
-        ------------------------------------------------------------------------------------------------------------------> */
-
-        // LoadCompletedOrders() should only read the DB not update it to get real data rather than the hardcoded stuff. 
-        private void LoadCompletedOrders()
+        
+        private void LoadDummyCompletedOrders() // To be changed
         {
-            try
-            {
-                using var db = DatabaseService.CreateContext();
-                var orders = db.WorkOrders.Include(w => w.Customer).Include(w => w.Vehicle)
-                    .Where(w => w.Status == "Completed").OrderByDescending(w => w.CompletedAt).ToList();
-                dgvWorkOrders.Rows.Clear();
-                foreach (var order in orders)
-                    dgvWorkOrders.Rows.Add("Completed", order.WorkOrderId.ToString(),
-                        order.CompletedAt?.ToString("yyyy-MM-dd") ?? "",
-                        order.Customer.FirstName + " " + order.Customer.LastName,
-                        order.Vehicle.Model ?? "");
-            }
-            catch (Exception ex) { MessageBox.Show("Unable to load completed orders: " + ex.Message); }
+            dgvWorkOrders.Rows.Add("Completed", "WO-1001", "2026-04-12", "Cristiano Ronaldo", "Bugatti Chiron");
+            dgvWorkOrders.Rows.Add("Completed", "WO-1002", "2026-05-03", "Cristiano Ronaldo", "Ferrari 488");
+            dgvWorkOrders.Rows.Add("Completed", "WO-1003", "2026-05-20", "Do Nguyen", "Honda Civic");
+            dgvWorkOrders.Rows.Add("Completed", "WO-1004", "2026-06-15", "Viet Nguyen", "Toyota Camry");
+            dgvWorkOrders.Rows.Add("Completed", "WO-1005", "2026-07-02", "Artemio Prieto", "Ford F-150");
         }
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -94,7 +70,7 @@ namespace SuperShopInvoicer.Forms
         private void dgvWorkOrders_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             // TODO (EF Core): WorkOrderService.GetWorkOrder(workOrderId) 
-
+            
             // Kofi: This one should return one WorkOrder with everything the work order screen
             // shows: Customer, Vehicle, WorkOrderParts (with Distributor), WorkOrderLabors (with technician), WorkOrderTechnicians, WorkOrderWastes,
             // Payments, WorkOrderNotes, and Invoice **if one exists.
@@ -102,7 +78,7 @@ namespace SuperShopInvoicer.Forms
             // Me: pass hidden WorkOrderId. The work order form
             // loads its own data via WorkOrderService.GetWorkOrder(workOrderId).
             // Repoint to Christian's form when/if we swap.
-
+            
 
 
 
@@ -113,12 +89,7 @@ namespace SuperShopInvoicer.Forms
             string vehicle = row.Cells["colVehicleModel"].Value?.ToString();
             string status = row.Cells["colStatus"].Value?.ToString();
             string date = row.Cells["colDateCompleted"].Value?.ToString();
-            if (int.TryParse(workNumber, out int workOrderId))
-            {
-                using var form = new WorkOrderForm(workOrderId);
-                form.ShowDialog(this);
-                LoadCompletedOrders();
-            }
+            new WorkOrderFormOld(workNumber, customer, vehicle, status, date).ShowDialog();
         }
     }
 }
