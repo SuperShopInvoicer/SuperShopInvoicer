@@ -5,6 +5,18 @@ using Indy3ShopInvoicing.Services;
 
 public static class AccountService
 {
+    public static AppUser? SignIn(string username, string password)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var user = db.AppUsers.Single(v => v.Username == username && v.IsActive == true);
+
+        if (!verifyPassword(password, user.PasswordHash))
+            return null;
+
+        return user;
+    }
+
     private static string hashPassword(string password)
     {
         int iterations = 600000;
