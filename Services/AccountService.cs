@@ -56,6 +56,45 @@ public static class AccountService
         return newUser;
     }
 
+    public static void ChangeUsername(int userId, string currentPassword, string username)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var user = db.AppUsers.Single(e => e.UserId == userId);
+
+        if (!verifyPassword(currentPassword, user.PasswordHash))
+            throw new AuthenticationException("Incorrect password");
+
+        user.Username = username;
+
+        db.SaveChanges();
+    }
+
+    public static void ChangePassword(int userId, string currentPassword, string newPassword)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var user = db.AppUsers.Single(e => e.UserId == userId);
+
+        if (!verifyPassword(currentPassword, user.PasswordHash))
+            throw new AuthenticationException("Incorrect password");
+
+        user.PasswordHash = hashPassword(newPassword);
+
+        db.SaveChanges();
+    }
+
+    public static void UpdateUser(int userId, string username, string password)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var user = db.AppUsers.Single(e => e.UserId == userId);
+        user.Username = username;
+        user.PasswordHash = hashPassword(password);
+
+        db.SaveChanges();
+    }
+
     public static void SetUserActiveStatus(int userId, bool active)
     {
         var db = DatabaseService.CreateContext();
