@@ -10,14 +10,14 @@ using Indy3ShopInvoicing.Services;
 
 public static class AccountService
 {
-    public static AppUser? SignIn(string username, string password)
+    public static AppUser SignIn(string username, string password)
     {
         var db = DatabaseService.CreateContext();
 
         var user = db.AppUsers.Single(v => v.Username == username && v.IsActive == true);
 
         if (!verifyPassword(password, user.PasswordHash))
-            return null;
+            throw new AuthenticationException("Incorrect Password");
 
         return user;
     }
