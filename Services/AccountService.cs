@@ -56,6 +56,16 @@ public static class AccountService
         return newUser;
     }
 
+    public static void SetUserActiveStatus(int userId, bool active)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var user = db.AppUsers.Single(v => v.UserId == userId);
+        user.IsActive = active;
+
+        db.SaveChanges();
+    }
+
     public static string GenerateRegistrationAccessCode(int appUserId)
     {
         var db = DatabaseService.CreateContext();
