@@ -22,6 +22,40 @@ public static class AccountService
         return user;
     }
 
+    public static AppUser CreateAccount(string accessCode, string username, string password)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var sha256 = SHA256.Create();
+        var accessCodeHash = Convert.ToHexStringLower(sha256.ComputeHash(Encoding.UTF8.GetBytes(accessCode)));
+        var now = DateTime.Now;
+        // FIXME: See GenerateRegistrationAccessCode(). We currently allow registration code collisions, we likely
+        //        shouldn't and force it to be unique. Once we do, replace the First with a Single.
+        var registrationAccessCode = db.RegistrationAccessCodes.First(v =>
+            v.AccessCodeHash == accessCodeHash
+            && v.IsUsed == false
+            && v.ExpiresAt > now
+        );
+
+        // TODO: Figure out how to do transactions within EMF Core
+        //       Right now, if creating the user fails, we still mark the access code as used when it shouldn't be
+        registrationAccessCode.IsUsed = true;
+        registrationAccessCode.UsedAt = now;
+
+        // TODO: Check that username isn't a duplicate
+        // TODO: Add the user's role
+        var newUser = new AppUser
+        {
+            Username = username,
+            PasswordHash = hashPassword(password),
+            IsActive = true
+        };
+
+        db.AppUsers.Add(newUser);
+        db.SaveChanges();
+        return newUser;
+    }
+
     public static string GenerateRegistrationAccessCode(int appUserId)
     {
         var db = DatabaseService.CreateContext();
