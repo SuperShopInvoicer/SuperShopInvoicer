@@ -96,6 +96,12 @@ public static class AccountService
         return accessCodeString;
     }
 
+    public static List<AppUser> GetAllAppUsers()
+    {
+        var db = DatabaseService.CreateContext();
+        return db.AppUsers.ToList();
+    }
+
     private static string hashPassword(string password)
     {
         int iterations = 600000;
