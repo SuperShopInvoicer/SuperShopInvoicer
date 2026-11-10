@@ -108,7 +108,7 @@ public static class CustomerService
         string zipCode
     )
     {
-        Indy3ShopInvoicingContext db = DatabaseService.CreateContext();
+        var db = DatabaseService.CreateContext();
 
         // TODO: Addresses can be written in many different ways, we likely want to standardize this, fuzzy search, or
         //       find some third-party API we can use instead
@@ -126,7 +126,7 @@ public static class CustomerService
     // This likely shouldn't be used ever, mostly for testing
     public static List<Customer> GetCustomerByName(string firstName, string lastName)
     {
-        Indy3ShopInvoicingContext db = DatabaseService.CreateContext();
+        var db = DatabaseService.CreateContext();
         return db.Customers.Where(v => v.FirstName == firstName && v.LastName == lastName).ToList();
     }
 
