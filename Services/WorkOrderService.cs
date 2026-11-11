@@ -114,6 +114,23 @@ public static class WorkOrderService
         db.SaveChanges();
     }
 
+    public static void AddWaste(int workOrderId, string title, double quantity, decimal cost)
+    {
+        var db = DatabaseService.CreateContext();
+        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+
+        var waste = new WorkOrderWaste
+        {
+            WorkOrderId = workOrderId,
+            WasteTitle = title,
+            Quantity = quantity,
+            UnitPrice = cost,
+        };
+
+        db.WorkOrderWastes.Add(waste);
+        db.SaveChanges();
+    }
+
     public static void MarkCompleted(int workOrderId)
     {
         var db = DatabaseService.CreateContext();
