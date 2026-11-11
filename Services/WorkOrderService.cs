@@ -24,6 +24,7 @@ public static class WorkOrderService
         return (!descending ? query.OrderBy(v => v.CompletedAt) : query.OrderByDescending(v => v.CompletedAt)).ToList();
     }
 
+    // TODO: These billable items should likely return their IDs so we can find them later for updates or removals
     public static void AddLabor(int workOrderId, string title, double hours, decimal rate)
     {
         var db = DatabaseService.CreateContext();
