@@ -59,6 +59,7 @@ public static class AccountService
         return newUser;
     }
 
+    // TODO: Ensure that the username doesn't collide, this should probably be a db constraint if possible
     public static void ChangeUsername(int userId, string currentPassword, string username)
     {
         var db = DatabaseService.CreateContext();
@@ -87,6 +88,7 @@ public static class AccountService
         db.SaveChanges();
     }
 
+    // TODO: Ensure that the username doesn't collide, this should probably be a db constraint if possible
     public static void UpdateUser(int userId, string username, string password)
     {
         var db = DatabaseService.CreateContext();
@@ -98,6 +100,7 @@ public static class AccountService
         db.SaveChanges();
     }
 
+    // TODO: Don't allow admin accounts to be deactivated
     public static void SetUserActiveStatus(int userId, bool active)
     {
         var db = DatabaseService.CreateContext();
