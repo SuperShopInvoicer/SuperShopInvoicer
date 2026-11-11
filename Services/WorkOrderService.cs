@@ -76,6 +76,44 @@ public static class WorkOrderService
         db.SaveChanges();
     }
 
+    // TODO: Add a method to get a technician based on their name or employee number
+    public static int AddTechnician(string employeeNumber, string firstName, string lastName)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var technician = new Technician
+        {
+            EmployeeNumber = employeeNumber,
+            FirstName = firstName,
+            LastName = lastName,
+            IsActive = true,
+        };
+
+        db.Technicians.Add(technician);
+        db.SaveChanges();
+
+        return technician.TechnicianId;
+    }
+
+    public static void AddTechnicianToWorkOrder(int workOrderId, int technicianId)
+    {
+        var db = DatabaseService.CreateContext();
+
+        // NOTE: Unsure if I actually need to validate the existence of the key this way, just trying to create the
+        //       WorkOrderTechnician may be enough.
+        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+        var technician = db.Technicians.Single(e => e.TechnicianId == technicianId);
+
+        var workOrderTechnician = new WorkOrderTechnician
+        {
+            WorkOrderId = workOrderId,
+            TechnicianId = technicianId
+        };
+
+        db.WorkOrderTechnicians.Add(workOrderTechnician);
+        db.SaveChanges();
+    }
+
     public static void MarkCompleted(int workOrderId)
     {
         var db = DatabaseService.CreateContext();
