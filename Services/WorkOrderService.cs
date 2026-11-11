@@ -143,4 +143,11 @@ public static class WorkOrderService
 
         db.SaveChanges();
     }
+
+    public static Invoice GetInvoice(int invoiceId)
+    {
+        var db = DatabaseService.CreateContext();
+        var invoice = db.Invoices.Single(e => e.InvoiceId == invoiceId);
+        return invoice;
+    }
 }
