@@ -23,4 +23,36 @@ public static class WorkOrderService
         var query = db.WorkOrders.Where(v => v.Status == "Completed");
         return (!descending ? query.OrderBy(v => v.CompletedAt) : query.OrderByDescending(v => v.CompletedAt)).ToList();
     }
+
+    public static void AddLabor(int workOrderId, string title, double hours, decimal rate)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+
+        var labor = new WorkOrderLabor
+        {
+            WorkOrderId = workOrderId,
+            LaborTitle = title,
+            LaborHours = hours,
+            HourlyRate = rate,
+        };
+
+        db.WorkOrderLabors.Add(labor);
+
+        db.SaveChanges();
+    }
+
+    public static void MarkCompleted(int workOrderId)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var now = DateTime.Now;
+        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+        workOrder.Status = "Completed";
+        workOrder.CompletedAt = now;
+        workOrder.UpdatedAt = now;
+
+        db.SaveChanges();
+    }
 }
