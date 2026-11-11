@@ -19,6 +19,9 @@ public static class AccountService
         if (!verifyPassword(password, user.PasswordHash))
             throw new AuthenticationException("Incorrect Password");
 
+        user.LastLoginAt = DateTime.Now;
+        db.SaveChanges();
+
         return user;
     }
 
