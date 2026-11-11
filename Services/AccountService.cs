@@ -148,7 +148,7 @@ public static class AccountService
     public static List<AppUser> GetAllAppUsers()
     {
         var db = DatabaseService.CreateContext();
-        return db.AppUsers.ToList();
+        return db.AppUsers.OrderBy(e => e.Username).ToList();
     }
 
     private static string hashPassword(string password)
