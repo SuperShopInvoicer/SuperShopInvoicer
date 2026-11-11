@@ -39,7 +39,40 @@ public static class WorkOrderService
         };
 
         db.WorkOrderLabors.Add(labor);
+        db.SaveChanges();
+    }
 
+    public static void AddPart(
+        int workOrderId,
+        string name,
+        string distributorName,
+        string partNumber,
+        double quantity,
+        decimal unitPrice
+    )
+    {
+        var db = DatabaseService.CreateContext();
+
+        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+
+        var distributor = db.Distributors.SingleOrDefault(e => e.DistributorName == distributorName);
+        if (distributor == null)
+        {
+            distributor = new Distributor { DistributorName = distributorName };
+            db.Distributors.Add(distributor);
+        }
+
+        var part = new WorkOrderPart
+        {
+            WorkOrderId = workOrderId,
+            PartName = name,
+            Distributor = distributor,
+            PartNumber = partNumber,
+            Quantity = quantity,
+            UnitPrice = unitPrice,
+        };
+
+        db.WorkOrderParts.Add(part);
         db.SaveChanges();
     }
 
