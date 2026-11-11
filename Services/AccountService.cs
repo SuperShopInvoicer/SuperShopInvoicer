@@ -116,7 +116,7 @@ public static class AccountService
 
         // Letters that could be confused with numbers are removed
         char[] allowedCharacters = "ABCDEFGHJQLMNPQRSTUVWXYZabcdefghijqmnopqrstuvwxyz".ToCharArray();
-        const int AccessCodeLength = 8;
+        const int AccessCodeLength = 10;
 
         var chars = new char[AccessCodeLength];
         for (int i = 0; i < AccessCodeLength; i++)
