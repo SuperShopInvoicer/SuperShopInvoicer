@@ -42,7 +42,7 @@ public static class AccountService
         registrationAccessCode.IsUsed = true;
         registrationAccessCode.UsedAt = now;
 
-        // TODO: Check that username isn't a duplicate
+        // TODO: Check that username isn't a duplicate, this should likely be a database constraint
         // TODO: Add the user's role
         var newUser = new AppUser
         {
