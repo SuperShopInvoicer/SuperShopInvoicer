@@ -132,12 +132,25 @@ public static class WorkOrderService
         db.SaveChanges();
     }
 
+    public static void UdatePart() { }
+    public static void UpdateLabor() { }
+    public static void UpdateWaste() { }
+    public static void RemovePart() { }
+
+    public static void RemoveLabor() { }
+    public static void RemoveWaste() { }
+
     public static void MarkCompleted(int workOrderId)
     {
         var db = DatabaseService.CreateContext();
 
         var now = DateTime.Now;
         var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+
+        // TODO: Find a better exception to throw here
+        if (workOrder.TotalDue != 0)
+            throw new Exception("Balance is non-zero, refusing to close");
+
         workOrder.Status = "Completed";
         workOrder.CompletedAt = now;
         workOrder.UpdatedAt = now;
