@@ -1,6 +1,9 @@
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
+
+using Microsoft.EntityFrameworkCore;
+
 using Indy3ShopInvoicing.Models;
 using Indy3ShopInvoicing.Services;
 
@@ -9,28 +12,32 @@ using Indy3ShopInvoicing.Services;
 //       Currently, the app user just passes in a user id which they can very easily forge.
 
 
-public class AppSession
+public class UserSession
 {
-
-    public int UserId { get; }
-    public string Username { get; }
+    public int Id { get; }
+    public string Name { get; }
     public bool IsAdmin { get; }
 
-    public AppSession(AppUser appUser)
+    public UserSession(AppUser appUser)
     {
-        UserId = appUser.UserId;
-        Username = appUser.Username;
-        IsAdmin = appUser.Role.Equals("admin") ? true : false;
+        Id = appUser.UserId;
+        Name = appUser.Username;
+        IsAdmin = appUser.Role.RoleName.Equals("Admin");
     }
 }
 
 public static class AccountService
 {
-    public static AppUser SignIn(string username, string password)
+    public static UserSession SignIn(string username, string password)
     {
         var db = DatabaseService.CreateContext();
+        var user = db.AppUsers.Include(e => e.Role).SingleOrDefault(e => e.Username == username);
 
-        var user = db.AppUsers.Single(v => v.Username == username && v.IsActive == true);
+        if (user == null)
+            throw new AuthenticationException("User doesn't exist");
+
+        if (user.IsActive != true)
+            throw new AuthenticationException("User is no longer active");
 
         if (!verifyPassword(password, user.PasswordHash))
             throw new AuthenticationException("Incorrect Password");
@@ -38,7 +45,7 @@ public static class AccountService
         user.LastLoginAt = DateTime.Now;
         db.SaveChanges();
 
-        return user;
+        return new UserSession(user);
     }
 
     public static AppUser CreateAccount(string accessCode, string username, string password)

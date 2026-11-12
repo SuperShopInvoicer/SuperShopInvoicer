@@ -25,8 +25,7 @@ namespace SuperShopInvoicer.Forms
         {
             try
             {
-                using var db = DatabaseService.CreateContext();
-                var customerCount = db.Customers.Count();
+                var customerCount = CustomerService.CustomerCount();
 
                 MessageBox.Show(
                     $"Database connection successful!\nCustomers found: {customerCount}",

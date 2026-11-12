@@ -13,7 +13,7 @@ namespace SuperShopInvoicer.Forms
         {
             InitializeComponent();
             AcceptButton = btnSearch; // pressing Enter causes Search
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
             cmbSearchBy.Items.AddRange(new object[] { "Customer Name", "Phone", "Work Order #", "VIN" });
             cmbSearchBy.SelectedIndex = 0;
 
