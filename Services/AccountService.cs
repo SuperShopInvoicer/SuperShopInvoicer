@@ -8,6 +8,22 @@ using Indy3ShopInvoicing.Services;
 //       requests. This way we can determine if that user has the correct permissions to use certain methods.
 //       Currently, the app user just passes in a user id which they can very easily forge.
 
+
+public class AppSession
+{
+
+    public int UserId { get; }
+    public string Username { get; }
+    public bool IsAdmin { get; }
+
+    public AppSession(AppUser appUser)
+    {
+        UserId = appUser.UserId;
+        Username = appUser.Username;
+        IsAdmin = appUser.Role.Equals("admin") ? true : false;
+    }
+}
+
 public static class AccountService
 {
     public static AppUser SignIn(string username, string password)
