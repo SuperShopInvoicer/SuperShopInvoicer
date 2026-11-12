@@ -24,8 +24,7 @@ public static class WorkOrderService
         return (!descending ? query.OrderBy(v => v.CompletedAt) : query.OrderByDescending(v => v.CompletedAt)).ToList();
     }
 
-    // TODO: These billable items should likely return their IDs so we can find them later for updates or removals
-    public static void AddLabor(int workOrderId, string title, double hours, decimal rate)
+    public static int AddLabor(int workOrderId, int? technicianId, string title, double hours, decimal rate)
     {
         var db = DatabaseService.CreateContext();
 
@@ -39,11 +38,18 @@ public static class WorkOrderService
             HourlyRate = rate,
         };
 
+        // The database allows the technician id to be null, so only add it if it isn't null
+        if (technicianId != null)
+            labor.TechnicianId = technicianId;
+
         db.WorkOrderLabors.Add(labor);
         db.SaveChanges();
+
+        return labor.LaborId;
     }
 
-    public static void AddPart(
+    // TODO: Make a separate AddDistributor method and then take in the distributor's id here
+    public static int AddPart(
         int workOrderId,
         string name,
         string distributorName,
@@ -75,6 +81,8 @@ public static class WorkOrderService
 
         db.WorkOrderParts.Add(part);
         db.SaveChanges();
+
+        return part.WorkOrderPartId;
     }
 
     // TODO: Add a method to get a technician based on their name or employee number
@@ -96,7 +104,7 @@ public static class WorkOrderService
         return technician.TechnicianId;
     }
 
-    public static void AddTechnicianToWorkOrder(int workOrderId, int technicianId)
+    public static int AddTechnicianToWorkOrder(int workOrderId, int technicianId)
     {
         var db = DatabaseService.CreateContext();
 
@@ -113,9 +121,11 @@ public static class WorkOrderService
 
         db.WorkOrderTechnicians.Add(workOrderTechnician);
         db.SaveChanges();
+
+        return workOrderTechnician.WorkOrderTechnicianId;
     }
 
-    public static void AddWaste(int workOrderId, string title, double quantity, decimal cost)
+    public static int AddWaste(int workOrderId, string title, double quantity, decimal cost)
     {
         var db = DatabaseService.CreateContext();
         var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
@@ -130,15 +140,142 @@ public static class WorkOrderService
 
         db.WorkOrderWastes.Add(waste);
         db.SaveChanges();
+
+        return waste.WasteId;
     }
 
-    public static void UdatePart() { }
-    public static void UpdateLabor() { }
-    public static void UpdateWaste() { }
-    public static void RemovePart() { }
+    // NOTE: We don't allow associating these with a new work order, maybe we want to allow this in the future?
+    public static void UpdateLabor(int laborId, int? technicianId, string title, double hours, decimal rate)
+    {
+        var db = DatabaseService.CreateContext();
 
-    public static void RemoveLabor() { }
-    public static void RemoveWaste() { }
+        var labor = db.WorkOrderLabors.Single(e => e.LaborId == laborId);
+        labor.LaborTitle = title;
+        labor.LaborHours = hours;
+        labor.HourlyRate = rate;
+
+        // Only update the technicianId if it isn't null
+        if (technicianId != null)
+            labor.TechnicianId = technicianId;
+
+        db.SaveChanges();
+    }
+
+    public static void UpdatePart(
+        int workOrderPartId,
+        int? distributorId,
+        string name,
+        string? partNumber,
+        double quantity,
+        decimal unitPrice
+    )
+    {
+        var db = DatabaseService.CreateContext();
+
+        var part = db.WorkOrderParts.Single(e => e.WorkOrderPartId == workOrderPartId);
+        part.PartName = name;
+        part.Quantity = quantity;
+        part.UnitPrice = unitPrice;
+
+        if (distributorId != null)
+            part.DistributorId = distributorId;
+
+        if (partNumber != null)
+            part.PartNumber = partNumber;
+
+        db.SaveChanges();
+    }
+
+    public static void UpdateTechnician(
+        int technicianId,
+        string employeeNumber,
+        string firstName,
+        string lastName,
+        bool active
+    )
+    {
+        var db = DatabaseService.CreateContext();
+
+        var technician = db.Technicians.Single(e => e.TechnicianId == technicianId);
+        technician.EmployeeNumber = employeeNumber;
+        technician.FirstName = firstName;
+        technician.LastName = lastName;
+        technician.IsActive = active;
+
+        db.SaveChanges();
+    }
+
+    public static void UpdateWorkOrderTechnician(int workOrderTechnicianId, int technicianId)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var workOrderTechnician = db.WorkOrderTechnicians.Single(e => e.WorkOrderTechnicianId == workOrderTechnicianId);
+        workOrderTechnician.TechnicianId = technicianId;
+
+        db.SaveChanges();
+    }
+
+    public static void UpdateWaste(int wasteId, string title, double quantity, decimal price)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var waste = db.WorkOrderWastes.Single(e => e.WasteId == wasteId);
+        waste.WasteTitle = title;
+        waste.Quantity = quantity;
+        waste.UnitPrice = price;
+
+        db.SaveChanges();
+    }
+
+    public static void RemoveLabor(int id)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var labor = db.WorkOrderLabors.Single(e => e.LaborId == id);
+        db.Remove(labor);
+
+        db.SaveChanges();
+    }
+
+    public static void RemovePart(int id)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var part = db.WorkOrderParts.Single(e => e.WorkOrderPartId == id);
+        db.Remove(part);
+
+        db.SaveChanges();
+    }
+
+    public static void RemoveTechnician(int id)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var technician = db.Technicians.Single(e => e.TechnicianId == id);
+        db.Remove(technician);
+
+        db.SaveChanges();
+    }
+
+    public static void RemoveWorkOrderTechnician(int id)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var workOrderTechnician = db.WorkOrderTechnicians.Single(e => e.WorkOrderTechnicianId == id);
+        db.Remove(workOrderTechnician);
+
+        db.SaveChanges();
+    }
+
+    public static void RemoveWaste(int id)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var waste = db.WorkOrderWastes.Single(e => e.WasteId == id);
+        db.Remove(waste);
+
+        db.SaveChanges();
+    }
 
     public static void MarkCompleted(int workOrderId)
     {
