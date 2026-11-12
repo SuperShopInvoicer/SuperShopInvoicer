@@ -9,8 +9,8 @@ namespace SuperShopInvoicer.Forms
         public UserSettingsForm()
         {
             InitializeComponent();
-            lblUsernameValue.Text = "Username: " + AppSession.Username;
-            lblRoleValue.Text = "Role: " + (AppSession.IsAdmin ? "Admin" : "Employee");
+            lblUsernameValue.Text = "Username: " + AppSession.User.Name;
+            lblRoleValue.Text = "Role: " + (AppSession.User.IsAdmin ? "Admin" : "Employee");
         }
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -38,7 +38,7 @@ namespace SuperShopInvoicer.Forms
                 return;
             }
 
-            // TODO (EF Core): AuthenticationService.ChangePassword(AppSession.UserId, currentPassword, newPassword)
+            // TODO (EF Core): AuthenticationService.ChangePassword(AppSession.User.Id, currentPassword, newPassword)
 
             // Kofi: verify the current password. If it matches, hash the new password and SaveChanges
 

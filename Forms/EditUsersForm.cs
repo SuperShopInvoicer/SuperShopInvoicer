@@ -8,7 +8,7 @@ namespace SuperShopInvoicer.Forms
         public EditUsersForm()
         {
             InitializeComponent();
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
             // TODO (EF Core): AuthenticationService.GetAllUsers()
 
             // Kofi: return all AppUsers with their Role included, sorted by username

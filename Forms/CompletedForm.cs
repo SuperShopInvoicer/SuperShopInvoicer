@@ -12,8 +12,8 @@ namespace SuperShopInvoicer.Forms
         public CompletedForm()
         {
             InitializeComponent();
-            lblUserName.Text = AppSession.Username;
-            if (!AppSession.IsAdmin) btnPowerBi.Visible = false;
+            lblUserName.Text = AppSession.User.Name;
+            if (!AppSession.User.IsAdmin) btnPowerBi.Visible = false;
             colStatus.DefaultCellStyle.BackColor = Color.LightGreen;
             // TODO (EF Core): replace with WorkOrderService.GetCompleted() which will fetch all work orders with completed status, organized by date completed
             LoadCompletedOrders();
@@ -74,7 +74,7 @@ namespace SuperShopInvoicer.Forms
 
         private void btnGenerateInvoice_Click(object sender, EventArgs e)
         {
-            // TODO (EF Core): WorkOrderService.GenerateInvoice(workOrderId, AppSession.UserId)
+            // TODO (EF Core): WorkOrderService.GenerateInvoice(workOrderId, AppSession.User.Id)
 
             // Kofi: function will need to build an Invoice for that work order. Snapshot customer name, phone, vehicle
             // description, VIN, plus Subtotal, CardFees, TotalDue, AmountPaid, RemainingBalance.

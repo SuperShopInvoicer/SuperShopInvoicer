@@ -19,10 +19,10 @@ namespace SuperShopInvoicer.Forms
             InitializeComponent();
 
             // Display the username of the person who is signed in.
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
 
             /*
-            if (!AppSession.IsAdmin) btnPowerBi.Visible = false;
+            if (!AppSession.User.IsAdmin) btnPowerBi.Visible = false;
             // TODO (EF Core): WorkOrderService.GetInProgress()
 
             // Kofi: return work orders with Status = In Progress
@@ -33,7 +33,7 @@ namespace SuperShopInvoicer.Forms
             */
 
             // Only admins can see the Power BI button.
-            if (!AppSession.IsAdmin)
+            if (!AppSession.User.IsAdmin)
             {
                 btnPowerBi.Visible = false;
             }
