@@ -1,6 +1,7 @@
 using Indy3ShopInvoicing.Models;
 using Indy3ShopInvoicing.Services;
 
+// TODO: AddPayment Method
 public static class WorkOrderService
 {
     public static WorkOrder GetWorkOrder(int id)
@@ -300,5 +301,79 @@ public static class WorkOrderService
         var db = DatabaseService.CreateContext();
         var invoice = db.Invoices.Single(e => e.InvoiceId == invoiceId);
         return invoice;
+    }
+
+    // TODO: Rename to UpdateInvoice and handle logic for when an invoice already exists
+    // TODO: When updating invoice, we need to ensure we aren't duplicating invoice numbers, we can either delete them
+    // all or regenerate them, or try and figure out what invoice lines already exist and just update those if there are
+    // changes
+    public static int GenerateInvoice(int workOrderId, int appUserId)
+    {
+        var db = DatabaseService.CreateContext();
+
+        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+
+        var totalPaid = db.Payments.Where(e => e.WorkOrderId == workOrderId).Sum(e => e.PaymentAmount);
+        var invoice = new Invoice
+        {
+            InvoiceNumber = $"INV-{workOrderId}",
+            WorkOrderId = workOrderId,
+            CreatedByUserId = appUserId,
+            InvoiceDate = DateTime.Now,
+            // TODO: We don't have anything that updates this. Additionally, we likely want to keep this in-sync with
+            //       the work order status (we likely don't want to modify the invoice any further if the work order is
+            //       marked as complete).
+            IsFinalized = false,
+            CustomerNameSnapshot = $"{workOrder.Customer.FirstName} {workOrder.Customer.LastName}",
+            CustomerPhoneSnapshot = workOrder.Customer.Phone,
+            VehicleDescriptionSnapshot = $"{workOrder.Vehicle.ModelYear} {workOrder.Vehicle.Make} {workOrder.Vehicle.Model}",
+            Vinsnapshot = workOrder.Vehicle.Vin,
+            Subtotal = workOrder.Subtotal,
+            CardFees = workOrder.CardFees,
+            TotalDue = workOrder.TotalDue,
+            AmountPaid = totalPaid,
+            RemainingBalance = workOrder.TotalDue - totalPaid,
+            // InvoiceNotes = "" // TODO: Notes aren't implemented yet
+        };
+
+        db.Invoices.Add(invoice);
+
+        foreach (var labor in workOrder.WorkOrderLabors)
+            db.InvoiceLineItems.Add(new InvoiceLineItem
+            {
+                Invoice = invoice,
+                LineType = "Labor",
+                Description = labor.LaborTitle,
+                Quantity = labor.LaborHours,
+                UnitPrice = labor.HourlyRate,
+                LineTotal = (decimal)labor.LaborHours * labor.HourlyRate
+            });
+
+        foreach (var part in workOrder.WorkOrderParts)
+            db.InvoiceLineItems.Add(new InvoiceLineItem
+            {
+                Invoice = invoice,
+                LineType = "Part",
+                Description = part.PartName,
+                PartNumber = part.PartNumber,
+                Quantity = part.Quantity,
+                UnitPrice = part.UnitPrice,
+                LineTotal = (decimal)part.Quantity * part.UnitPrice
+            });
+
+        foreach (var waste in workOrder.WorkOrderWastes)
+            db.InvoiceLineItems.Add(new InvoiceLineItem
+            {
+                Invoice = invoice,
+                LineType = "Part",
+                Description = waste.WasteTitle,
+                Quantity = waste.Quantity,
+                UnitPrice = waste.UnitPrice,
+                LineTotal = (decimal)waste.Quantity * waste.UnitPrice
+            });
+
+
+        db.SaveChanges();
+        return invoice.InvoiceId;
     }
 }
