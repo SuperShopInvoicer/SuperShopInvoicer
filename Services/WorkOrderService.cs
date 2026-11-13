@@ -170,8 +170,17 @@ public static class WorkOrderService
 
     public static int AddWaste(int workOrderId, string title, double quantity, decimal cost)
     {
+        if (quantity <= 0)
+            throw new ArgumentOutOfRangeException("Quantity must be greater than 0");
+
+        if (cost <= 0)
+            throw new ArgumentOutOfRangeException("Unit Price must be greater than 0");
+
         var db = DatabaseService.CreateContext();
-        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+
+        var checkWorkOrderExists = db.WorkOrders.Any(e => e.WorkOrderId == workOrderId);
+        if (!checkWorkOrderExists)
+            throw new ArgumentException("Work Order does not exist");
 
         var waste = new WorkOrderWaste
         {
