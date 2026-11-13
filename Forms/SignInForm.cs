@@ -42,7 +42,7 @@ namespace SuperShopInvoicer.Forms
                 AppSession.User = userSession;
 
                 this.Hide();
-                new DashboardForm(AppSession.User.Name, AppSession.User.IsAdmin).ShowDialog();
+                new DashboardForm().ShowDialog();
                 this.Close();
             }
             catch (AuthenticationException ex)
