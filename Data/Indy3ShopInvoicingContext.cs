@@ -202,7 +202,7 @@ public partial class Indy3ShopInvoicingContext : DbContext
             entity.HasIndex(e => e.AccessCodeHash, "UQ__Registra__7A0AE491B5DF6F7A").IsUnique();
 
             entity.Property(e => e.AccessCodeId).HasColumnName("AccessCodeID");
-            entity.Property(e => e.AccessCodeHash).HasMaxLength(255);
+            entity.Property(e => e.AccessCodeHash).HasColumnName("AccessCode").HasMaxLength(255);
             entity.Property(e => e.CreatedAt).HasPrecision(0);
             entity.Property(e => e.CreatedByUserId).HasColumnName("CreatedByUserID");
             entity.Property(e => e.ExpiresAt).HasPrecision(0);
