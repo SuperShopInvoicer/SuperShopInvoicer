@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 using Indy3ShopInvoicing.Models;
 using Indy3ShopInvoicing.Services;
 
@@ -108,7 +110,16 @@ public static class WorkOrderService
     // TODO: Add a method to get a technician based on their name or employee number
     public static int AddTechnician(string employeeNumber, string firstName, string lastName)
     {
+        // Validate that the employeeNumber follows a specific shape
+        var regex = new Regex(@"^TECH-[0-9]+$");
+        if (!regex.Match(employeeNumber).Success)
+            throw new ArgumentException("Invalid Employee Number, should look like'TECH-XXX'");
+
         var db = DatabaseService.CreateContext();
+
+        var checkDuplicateTechnician = db.Technicians.Any(e => e.EmployeeNumber == employeeNumber);
+        if (checkDuplicateTechnician)
+            throw new ArgumentException("Technician with this EmployeeNumber already exists");
 
         var technician = new Technician
         {
@@ -128,10 +139,22 @@ public static class WorkOrderService
     {
         var db = DatabaseService.CreateContext();
 
-        // NOTE: Unsure if I actually need to validate the existence of the key this way, just trying to create the
-        //       WorkOrderTechnician may be enough.
-        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
-        var technician = db.Technicians.Single(e => e.TechnicianId == technicianId);
+        var checkWorkOrderExists = db.WorkOrders.Any(e => e.WorkOrderId == workOrderId);
+        if (!checkWorkOrderExists)
+            throw new ArgumentException("Work Order doesn't exist");
+
+        var checkTechnicianExists = db.Technicians.Any(e => e.TechnicianId == technicianId);
+        if (!checkTechnicianExists)
+            throw new ArgumentException("Technician  doesn't exist");
+
+
+        var checkWorkOrderTechnicianExists = db.WorkOrderTechnicians.Any(
+            e => e.WorkOrderId == workOrderId
+            && e.TechnicianId == technicianId
+        );
+
+        if (checkWorkOrderTechnicianExists)
+            throw new ArgumentException("Association Already Exists");
 
         var workOrderTechnician = new WorkOrderTechnician
         {
