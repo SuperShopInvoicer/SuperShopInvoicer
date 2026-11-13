@@ -5,11 +5,11 @@ namespace SuperShopInvoicer
     // When EF Core auth is wired up, the authentication service will populate this.
     public static class AppSession
     {
-        public static UserSession User;
+        public static UserSession User = null!;
 
         public static void Reset()
         {
-            User = null;
+            User = null!;
         }
     }
 }
