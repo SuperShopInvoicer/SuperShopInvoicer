@@ -11,6 +11,7 @@ using Indy3ShopInvoicing.Services;
 //       requests. This way we can determine if that user has the correct permissions to use certain methods.
 //       Currently, the app user just passes in a user id which they can very easily forge.
 
+// TODO: We should create our own exceptions that we can throw and catch
 
 public class UserSession
 {
@@ -22,6 +23,7 @@ public class UserSession
     {
         Id = appUser.UserId;
         Name = appUser.Username;
+        // TODO: This should be configurable, we don't know exactly what the Admin role may be in the database
         IsAdmin = appUser.Role.RoleName.Equals("Admin");
     }
 }
@@ -48,38 +50,48 @@ public static class AccountService
         return new UserSession(user);
     }
 
-    public static AppUser CreateAccount(string accessCode, string username, string password)
+    public static int CreateAccount(string accessCode, string username, string password)
     {
         var db = DatabaseService.CreateContext();
 
+        var now = DateTime.Now;
         var sha256 = SHA256.Create();
         var accessCodeHash = Convert.ToHexStringLower(sha256.ComputeHash(Encoding.UTF8.GetBytes(accessCode)));
-        var now = DateTime.Now;
-        // FIXME: See GenerateRegistrationAccessCode(). We currently allow registration code collisions, we likely
-        //        shouldn't and force it to be unique. Once we do, replace the First with a Single.
-        var registrationAccessCode = db.RegistrationAccessCodes.First(v =>
+
+        var registrationAccessCode = db.RegistrationAccessCodes.FirstOrDefault(v =>
             v.AccessCodeHash == accessCodeHash
             && v.IsUsed == false
             && v.ExpiresAt > now
         );
 
-        // TODO: Figure out how to do transactions within EMF Core
-        //       Right now, if creating the user fails, we still mark the access code as used when it shouldn't be
-        registrationAccessCode.IsUsed = true;
-        registrationAccessCode.UsedAt = now;
+        // TODO: Make custom exceptions
+        if (registrationAccessCode == null)
+            throw new AuthenticationException("Invalid Access Code");
 
-        // TODO: Check that username isn't a duplicate, this should likely be a database constraint
-        // TODO: Add the user's role
+        // TODO: Make custom exceptions
+        var checkDuplicate = db.AppUsers.Any(e => e.Username == username);
+        if (checkDuplicate)
+            throw new AuthenticationException("User with this username already exists");
+
         var newUser = new AppUser
         {
             Username = username,
             PasswordHash = hashPassword(password),
+            // TODO: We likely want this to be configurable. We don't know what the Default role will be in the database
+            // TODO: We likely also want another method to promote a user to admin or demote them employee
+            //       For this we likely want multiple levels of admins, all of these access control stuff should likely
+            //       be placed in some configuration file and we then we read the permission configuration from there so
+            //       the application can fit the needs of each auto shop
+            RoleId = 2, // Employee
             IsActive = true
         };
 
         db.AppUsers.Add(newUser);
+        registrationAccessCode.IsUsed = true;
+        registrationAccessCode.UsedAt = now;
         db.SaveChanges();
-        return newUser;
+
+        return newUser.UserId;
     }
 
     // TODO: Ensure that the username doesn't collide, this should probably be a db constraint if possible
@@ -134,13 +146,13 @@ public static class AccountService
         db.SaveChanges();
     }
 
-    public static string GenerateRegistrationAccessCode(int appUserId)
+    // TODO: Instead of generating and dealing with access codes, we may want to allow only admin accounts to create new
+    //       users and then on first login, prompt the user to create their password.
+    // TODO: We likely want to make access code length as well as expiration date configurable
+    public static string GenerateRegistrationAccessCode(UserSession user)
     {
-        var db = DatabaseService.CreateContext();
-
         // Ensure that the user is an admin
-        var user = db.AppUsers.Single(v => v.UserId == appUserId && v.IsActive == true);
-        if (!user.Role.RoleName.Equals("admin"))
+        if (!user.IsAdmin)
             throw new AuthenticationException("Only an admin can create Registration Access Codes");
 
         // Letters that could be confused with numbers are removed
@@ -152,25 +164,27 @@ public static class AccountService
             chars[i] = allowedCharacters[RandomNumberGenerator.GetInt32(allowedCharacters.Length)];
         var accessCodeString = new string(chars);
 
-        // FIXME: This isn't really cryptographically secure since no salting is happening with this hash; additionally,
-        //        if we somehow generate the same access code hash, we don't generate a new one to avoid that collision.
+        // FIXME: This isn't really cryptographically secure since no salting is happening with this hash so it is
+        //        vulnerable to rainbow tables. Additionally, if we somehow generate the same access code hash, we don't
+        //        generate a new one to avoid that collision.
         var sha256 = SHA256.Create();
         var hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(accessCodeString));
 
         var now = DateTime.Now;
+
+        var db = DatabaseService.CreateContext();
         var accessCode = new RegistrationAccessCode
         {
             AccessCodeHash = Convert.ToHexStringLower(hash),
             IsUsed = false,
             ExpiresAt = now.AddDays(7),
-            CreatedByUserId = user.UserId,
-            CreatedAt = now,
-            CreatedByUser = user
+            CreatedByUserId = user.Id,
+            // CreatedAt = now, // This should be automatically applied by the database
         };
 
         db.RegistrationAccessCodes.Add(accessCode);
-
         db.SaveChanges();
+
         return accessCodeString;
     }
 
