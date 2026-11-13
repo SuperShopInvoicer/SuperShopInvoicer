@@ -68,10 +68,20 @@ public static class WorkOrderService
         decimal unitPrice
     )
     {
+        if (quantity <= 0)
+            throw new ArgumentOutOfRangeException("Quantity must be greater 0");
+
+        if (unitPrice <= 0)
+            throw new ArgumentOutOfRangeException("Unit Price must be greater than 0");
+
         var db = DatabaseService.CreateContext();
 
-        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+        var workOrder = db.WorkOrders.SingleOrDefault(e => e.WorkOrderId == workOrderId);
+        if (workOrder == null)
+            throw new ArgumentException("Work Order Not Found");
 
+        // TODO: Remove the functionality to add a distributor here and just throw an error once the AddDistributor
+        //       method is added and a UI Form is available
         var distributor = db.Distributors.SingleOrDefault(e => e.DistributorName == distributorName);
         if (distributor == null)
         {
