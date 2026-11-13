@@ -27,9 +27,18 @@ public static class WorkOrderService
 
     public static int AddLabor(int workOrderId, int? technicianId, string title, double hours, decimal rate)
     {
+        if (hours <= 0)
+            throw new ArgumentOutOfRangeException("Hours must be greater than 0");
+
+        if (rate <= 0)
+            throw new ArgumentOutOfRangeException("Rate must be greater than 0");
+
         var db = DatabaseService.CreateContext();
 
-        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+        // TODO: Make custom exceptions
+        var workOrder = db.WorkOrders.SingleOrDefault(e => e.WorkOrderId == workOrderId);
+        if (workOrder == null)
+            throw new ArgumentException("Work Order Not Found");
 
         var labor = new WorkOrderLabor
         {
