@@ -123,29 +123,44 @@ public static class AccountService
         db.SaveChanges();
     }
 
-    // TODO: Ensure that the username doesn't collide, this should probably be a db constraint if possible
+    // TODO: Take in the UserSession to ensure only admins can update users
     public static void UpdateUser(int userId, string username, string password)
     {
         var db = DatabaseService.CreateContext();
 
-        var user = db.AppUsers.Single(e => e.UserId == userId);
+        var checkExistingUsername = db.AppUsers.Any(e => e.Username == username);
+        if (checkExistingUsername)
+            throw new ArgumentException("Username is taken");
+
+        var user = db.AppUsers.SingleOrDefault(e => e.UserId == userId);
+        if (user == null)
+            throw new ArgumentException("App User doesn't exist");
+
         user.Username = username;
         user.PasswordHash = hashPassword(password);
 
         db.SaveChanges();
     }
 
-    // TODO: Don't allow admin accounts to be deactivated
+    // TODO: This should take in the UserSession so we can determine the user calling us is an admin
     public static void SetUserActiveStatus(int userId, bool active)
     {
         var db = DatabaseService.CreateContext();
 
-        var user = db.AppUsers.Single(v => v.UserId == userId);
-        user.IsActive = active;
+        var user = db.AppUsers.SingleOrDefault(e => e.UserId == userId);
+        if (user == null)
+            throw new ArgumentException("App User doesn't exist");
 
+        // TODO: We need to be able to make sense roles, we don't know how the application will be deployed, a different
+        //       role could have Id of 1 or the role name for the admin role may be different.
+        if (user.RoleId == 1)
+            throw new ArgumentException("Can't change active status of admins");
+
+        user.IsActive = active;
         db.SaveChanges();
     }
 
+    // TODO: Take in the UserSession to ensure only an admin is generating the invoice
     // TODO: Instead of generating and dealing with access codes, we may want to allow only admin accounts to create new
     //       users and then on first login, prompt the user to create their password.
     // TODO: We likely want to make access code length as well as expiration date configurable
@@ -191,7 +206,10 @@ public static class AccountService
     public static List<AppUser> GetAllAppUsers()
     {
         var db = DatabaseService.CreateContext();
-        return db.AppUsers.OrderBy(e => e.Username).ToList();
+        return db.AppUsers
+            .Include(e => e.Role)
+            .OrderBy(e => e.Username)
+            .ToList();
     }
 
     private static string hashPassword(string password)
