@@ -1,15 +1,39 @@
 using System.Text.RegularExpressions;
 
+using Microsoft.EntityFrameworkCore;
+
 using Indy3ShopInvoicing.Models;
 using Indy3ShopInvoicing.Services;
 
+// TODO: Turn common code between methods into their own private functions
+// TODO: Add using blocks to properly scope db queries
 // TODO: AddPayment Method
 public static class WorkOrderService
 {
     public static WorkOrder GetWorkOrder(int id)
     {
         var db = DatabaseService.CreateContext();
-        return db.WorkOrders.Single(v => v.WorkOrderId == id);
+
+        var workOrder = db.WorkOrders
+            .Include(e => e.Customer)
+            .Include(e => e.Invoice)
+            .ThenInclude(e => e!.InvoiceLineItems)
+            .Include(e => e.Payments)
+            .ThenInclude(e => e.PaymentType)
+            .Include(e => e.Vehicle)
+            .Include(e => e.WorkOrderLabors)
+            .Include(e => e.WorkOrderNotes)
+            .Include(e => e.WorkOrderParts)
+            .ThenInclude(e => e.Distributor)
+            .Include(e => e.WorkOrderTechnicians)
+            .ThenInclude(e => e.Technician)
+            .Include(e => e.WorkOrderWastes)
+            .SingleOrDefault(v => v.WorkOrderId == id);
+
+        if (workOrder == null)
+            throw new ArgumentException("Work Order doesn't exist");
+
+        return workOrder;
     }
 
     // TODO: We likely want to be able to sort these by different time metrics (CreatedAt, StartedAt, UpdatedAt)
@@ -23,8 +47,15 @@ public static class WorkOrderService
     public static List<WorkOrder> GetCompleted(bool descending = false)
     {
         var db = DatabaseService.CreateContext();
-        var query = db.WorkOrders.Where(v => v.Status == "Completed");
-        return (!descending ? query.OrderBy(v => v.CompletedAt) : query.OrderByDescending(v => v.CompletedAt)).ToList();
+
+        var workOrders = db.WorkOrders
+            .Include(e => e.Customer)
+            .Include(e => e.Vehicle)
+            .Where(e => e.Status == "Completed");
+
+        return (!descending
+            ? workOrders.OrderBy(e => e.CompletedAt)
+            : workOrders.OrderByDescending(e => e.CompletedAt)).ToList();
     }
 
     public static int AddLabor(int workOrderId, int? technicianId, string title, double hours, decimal rate)
@@ -336,9 +367,8 @@ public static class WorkOrderService
         var now = DateTime.Now;
         var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
 
-        // TODO: Find a better exception to throw here
         if (workOrder.TotalDue != 0)
-            throw new Exception("Balance is non-zero, refusing to close");
+            throw new ArgumentException("Balance is non-zero, refusing to close");
 
         workOrder.Status = "Completed";
         workOrder.CompletedAt = now;
@@ -350,26 +380,44 @@ public static class WorkOrderService
     public static Invoice GetInvoice(int invoiceId)
     {
         var db = DatabaseService.CreateContext();
-        var invoice = db.Invoices.Single(e => e.InvoiceId == invoiceId);
+
+        var invoice = db.Invoices
+            .Include(e => e.InvoiceLineItems)
+            .SingleOrDefault(e => e.InvoiceId == invoiceId);
+
+        if (invoice == null)
+            throw new ArgumentException("Invoice doesn't exist");
+
         return invoice;
     }
 
-    // TODO: Rename to UpdateInvoice and handle logic for when an invoice already exists
-    // TODO: When updating invoice, we need to ensure we aren't duplicating invoice numbers, we can either delete them
-    // all or regenerate them, or try and figure out what invoice lines already exist and just update those if there are
-    // changes
-    public static int GenerateInvoice(int workOrderId, int appUserId)
+    public static int GenerateInvoice(int workOrderId, UserSession user)
     {
         var db = DatabaseService.CreateContext();
 
-        var workOrder = db.WorkOrders.Single(e => e.WorkOrderId == workOrderId);
+        var workOrder = db.WorkOrders
+            .Include(e => e.Customer)
+            .Include(e => e.Vehicle)
+            .Include(e => e.WorkOrderLabors)
+            .Include(e => e.WorkOrderParts)
+            .Include(e => e.WorkOrderWastes)
+            .SingleOrDefault(e => e.WorkOrderId == workOrderId);
+        if (workOrder == null)
+            throw new ArgumentException("Work Order doesn't exist");
+
+        // NOTE: When I was told to implement this method, I was told to return the existing invoice if it already
+        //       existed. I'm confused on if invoices will ever need to be updated and how that factors into everything.
+        //       For now, I'll just return the Invoice if it already exists.
+        var potentialInvoice = db.Invoices.SingleOrDefault(e => e.InvoiceNumber == $"INV-{workOrderId}");
+        if (potentialInvoice != null)
+            return potentialInvoice.InvoiceId;
 
         var totalPaid = db.Payments.Where(e => e.WorkOrderId == workOrderId).Sum(e => e.PaymentAmount);
         var invoice = new Invoice
         {
             InvoiceNumber = $"INV-{workOrderId}",
             WorkOrderId = workOrderId,
-            CreatedByUserId = appUserId,
+            CreatedByUserId = user.Id,
             InvoiceDate = DateTime.Now,
             // TODO: We don't have anything that updates this. Additionally, we likely want to keep this in-sync with
             //       the work order status (we likely don't want to modify the invoice any further if the work order is
