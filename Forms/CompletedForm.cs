@@ -12,17 +12,17 @@ namespace SuperShopInvoicer.Forms
         public CompletedForm()
         {
             InitializeComponent();
-            lblUserName.Text = AppSession.Username;
-            if (!AppSession.IsAdmin) btnPowerBi.Visible = false;
+            lblUserName.Text = AppSession.User.Name;
+            if (!AppSession.User.IsAdmin) btnPowerBi.Visible = false;
             colStatus.DefaultCellStyle.BackColor = Color.LightGreen;
-            // TODO (EF Core): replace with WorkOrderService.GetCompleted() which will fetch all work orders with completed status, organized by date completed
             LoadCompletedOrders();
             Activated += (s, e) => LoadCompletedOrders();
         }
 
         // TODO (Me, EF Core branch): need to add a hidden colWorkOrderId column in the Designer
         // so buttons and double-click read the int from colWorkOrderId. Services take the int ID, not "WO-xxxx"
-       
+
+        // TODO: Remove dummy data
         /* --------------------------------------------------------------------------------------------------------
         //private void LoadDummyCompletedOrders() // To be changed
         //{
@@ -34,22 +34,20 @@ namespace SuperShopInvoicer.Forms
         //}
         ------------------------------------------------------------------------------------------------------------------> */
 
-        // LoadCompletedOrders() should only read the DB not update it to get real data rather than the hardcoded stuff. 
+        // LoadCompletedOrders() should only read the DB not update it to get real data rather than the hardcoded stuff.
         private void LoadCompletedOrders()
         {
             try
             {
-                using var db = DatabaseService.CreateContext();
-                var orders = db.WorkOrders.Include(w => w.Customer).Include(w => w.Vehicle)
-                    .Where(w => w.Status == "Completed").OrderByDescending(w => w.CompletedAt).ToList();
+                var orders = WorkOrderService.GetCompleted(true);
                 dgvWorkOrders.Rows.Clear();
                 foreach (var order in orders)
                     dgvWorkOrders.Rows.Add("Completed", order.WorkOrderId.ToString(),
                         order.CompletedAt?.ToString("yyyy-MM-dd") ?? "",
-                        order.Customer.FirstName + " " + order.Customer.LastName,
+                        $"{order.Customer.FirstName} {order.Customer.LastName}",
                         order.Vehicle.Model ?? "");
             }
-            catch (Exception ex) { MessageBox.Show("Unable to load completed orders: " + ex.Message); }
+            catch (Exception ex) { MessageBox.Show($"Unexpected error: {ex.Message}"); }
         }
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -74,15 +72,12 @@ namespace SuperShopInvoicer.Forms
 
         private void btnGenerateInvoice_Click(object sender, EventArgs e)
         {
-            // TODO (EF Core): WorkOrderService.GenerateInvoice(workOrderId, AppSession.UserId)
+            // TODO: Get workOrderId and do the rest of the work
+            // var invoiceId = WorkOrderService.GenerateInvoice(workOrderId, AppSession.User);
+            // var invoice = WorkOrderService.GetInvoice(invoiceId);
 
-            // Kofi: function will need to build an Invoice for that work order. Snapshot customer name, phone, vehicle
-            // description, VIN, plus Subtotal, CardFees, TotalDue, AmountPaid, RemainingBalance.
-            // When generated an InvoiceNumber and InvoiceDate and possibly time should be created/recorded. One invoice per work order so if it already
-            // exists, return the existing one.
-
-            // Me: read workOrderId from the hidden colWorkOrderId column (not "WO-1001"!!!). Add UserId to
-            // AppSession and set it at sign in. Pass the returned Invoice to InvoiceForm
+            // Me: read workOrderId from the hidden colWorkOrderId column (not "WO-1001"!!!).
+            // Pass the returned Invoice to InvoiceForm
             if (dgvWorkOrders.CurrentRow == null) return;
             DataGridViewRow row = dgvWorkOrders.CurrentRow;
             string wo = row.Cells["colWorkNumber"].Value?.ToString();
@@ -93,12 +88,7 @@ namespace SuperShopInvoicer.Forms
 
         private void dgvWorkOrders_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            // TODO (EF Core): WorkOrderService.GetWorkOrder(workOrderId) 
-
-            // Kofi: This one should return one WorkOrder with everything the work order screen
-            // shows: Customer, Vehicle, WorkOrderParts (with Distributor), WorkOrderLabors (with technician), WorkOrderTechnicians, WorkOrderWastes,
-            // Payments, WorkOrderNotes, and Invoice **if one exists.
-
+            // TODO (EF Core): WorkOrderService.GetWorkOrder(workOrderId)
             // Me: pass hidden WorkOrderId. The work order form
             // loads its own data via WorkOrderService.GetWorkOrder(workOrderId).
             // Repoint to Christian's form when/if we swap.

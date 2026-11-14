@@ -12,12 +12,11 @@ namespace SuperShopInvoicer.Forms
         }
 
         // TODO (EF Core): WorkOrderService.GenerateInvoice
-
-        // Kofi: return the Invoice with InvoiceLineItems loaded. Also needed for the future: GetInvoice(invoiceId) for
-        // "Open Invoice" from customer/vehicle history (use case)
+        // WorkOrderService.GenerateInvoice(workOrderId);
+        // WorkOrderService.GetInvoice(invoiceId);
 
         // Me: fill header from snapshots + add a Work Order # label grid from InvoiceLineItems
-        
+
         public InvoiceForm(string invoiceNumber, string customer, string vehicle)
         {
             InitializeComponent();

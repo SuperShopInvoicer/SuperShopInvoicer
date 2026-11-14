@@ -8,22 +8,28 @@ namespace SuperShopInvoicer.Forms
         public EditUsersForm()
         {
             InitializeComponent();
-            lblUserName.Text = AppSession.Username;
-            // TODO (EF Core): AuthenticationService.GetAllUsers()
-
-            // Kofi: return all AppUsers with their Role included, sorted by username
+            lblUserName.Text = AppSession.User.Name;
 
             // Me: rename LoadDummyUsers to LoadUsers, add hidden colUserId column, fill the grid from Username
-          
-            LoadDummyUsers();
+            LoadUsers();
         }
 
-        private void LoadDummyUsers()
+        private void LoadUsers()
         {
-            dgvUsers.Rows.Add("jpalacios", "Admin", "Yes", "2026-09-01", "2026-11-02");
-            dgvUsers.Rows.Add("cmckenzie", "Admin", "Yes", "2026-09-01", "2026-11-01");
-            dgvUsers.Rows.Add("khannam", "Admin", "Yes", "2026-09-05", "2026-10-30");
-            dgvUsers.Rows.Add("sbaker", "Employee", "Yes", "2026-10-01", "2026-11-02");
+            try
+            {
+                foreach (var appUser in AccountService.GetAllAppUsers())
+                {
+                    dgvUsers.Rows.Add(
+                        appUser.Username,
+                        appUser.Role.RoleName,
+                        appUser.IsActive ? "Yes" : "No",
+                        appUser.CreatedAt.ToString("yyyy-MM-dd"),
+                        appUser.LastLoginAt?.ToString("yyyy-MM-dd") ?? ""
+                    );
+                }
+            }
+            catch (Exception ex) { MessageBox.Show($"Unexpected error: {ex.Message}"); }
         }
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -33,9 +39,8 @@ namespace SuperShopInvoicer.Forms
 
         private void btnEditUser_Click(object sender, EventArgs e)
         {
-            // TODO (EF Core): AuthenticationService.UpdateUser(userId, newUsername, newPassword). Use case: change any user's name/password.
-
-            // Kofi: load the AppUser, reject a username that's already taken
+            // TODO (EF Core): Use case: change any user's name/password.
+            // AccountService.UpdateUser(AppSession.User, userId, newUsername, newPassword);
 
             // Me: popup with username + new password + verify + read userId from
             // hidden colUserId. Grid should reload
@@ -43,12 +48,10 @@ namespace SuperShopInvoicer.Forms
 
         private void btnDeactivate_Click(object sender, EventArgs e)
         {
-            // TODO (EF Core): AuthenticationService.DeactivateUser(userId). Soft delete so work orders,
-            // invoices, and payments that point to this user keep their history. Admin only
-
-            // Kofi: refuse if the target is an Admin
-
-            // Also for Login: reject inactive users and set LastLoginAt on each successful sign in.
+            // TODO (EF Core): Soft delete so work orders, invoices, and payments that point to this user keep their
+            //                 history. Admin only
+            // AccountService.SetUserActiveStatus(userId, false); // Deactivate
+            // AccountService.SetUserActiveStatus(userId, true); // Activate
 
             // Me: test run when implemented
         }

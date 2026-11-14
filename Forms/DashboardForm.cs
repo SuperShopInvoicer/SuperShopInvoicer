@@ -14,14 +14,9 @@ namespace SuperShopInvoicer.Forms
         public DashboardForm()
         {
             InitializeComponent();
-        }
-        // TODO (Me): AppSession already holds username/isAdmin
-        public DashboardForm(string username, bool isAdmin)
-        {
-            InitializeComponent();
-            lblUserName.Text = username;
 
-            if (!isAdmin)
+            lblUserName.Text = AppSession.User.Name;
+            if (!AppSession.User.IsAdmin)
             {
                 btnPowerBi.Visible = false;
                 btnEditUsers.Visible = false;
@@ -30,7 +25,7 @@ namespace SuperShopInvoicer.Forms
 
         private void btnSignOut_Click(object sender, EventArgs e)
         {
-            // TODO (Me): reset AppSession before closing so the next sign in starts clean ***
+            AppSession.Reset();
             this.Close();
         }
 

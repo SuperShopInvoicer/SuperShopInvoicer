@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -19,73 +18,29 @@ namespace SuperShopInvoicer.Forms
             InitializeComponent();
 
             // Display the username of the person who is signed in.
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
 
-            /*
-            if (!AppSession.IsAdmin) btnPowerBi.Visible = false;
-            // TODO (EF Core): WorkOrderService.GetInProgress()
-
-            // Kofi: return work orders with Status = In Progress
+            // Only admins can see the Power BI button.
+            if (!AppSession.User.IsAdmin)
+                btnPowerBi.Visible = false;
 
             // Me: rename LoadDummyWorkOrders to LoadInProgressOrders and add hidden colWorkOrderId.
             // Must slit vehicle into Year/Make/Model columns (Christian).
-            LoadDummyWorkOrders(); //TEMPORARY
-            */
-
-            // Only admins can see the Power BI button.
-            if (!AppSession.IsAdmin)
-            {
-                btnPowerBi.Visible = false;
-            }
 
             // Load the work orders from the database.
             LoadInProgressOrders();
         }
 
-        /*
-        -----------------------------------------------------------------------------
-        private void LoadDummyWorkOrders() // To be edited
-        {
-            dgvWorkOrders.Rows.Add("Open", "1001", "2026-10-24", "Josue Palacios", "2010 Honda Civic SI");
-            dgvWorkOrders.Rows.Add("In Progress", "1002", "2026-10-24", "Christian Mendoza", "2021 Harley-Davidson");
-            dgvWorkOrders.Rows.Add("In Progress", "1004", "2026-10-22", "Kofi Mensah", "2024 Tesla Model 3");
-            dgvWorkOrders.Rows.Add("Open", "1005", "2026-10-23", "Cristiano Ronaldo", "2022 Bugatti Chiron");
-
-            foreach (DataGridViewRow row in dgvWorkOrders.Rows)
-            {
-                string status = row.Cells["colStatus"].Value?.ToString();
-                if (status == "Open")
-                    row.Cells["colStatus"].Style.BackColor = Color.Gold;
-                else if (status == "In Progress")
-                    row.Cells["colStatus"].Style.BackColor = Color.LightSkyBlue;
-                else if (status == "Completed")
-                    row.Cells["colStatus"].Style.BackColor = Color.LightGreen;
-            }
-        }
-        -----------------------------------------------------------------------------
-        */
-
         private void LoadInProgressOrders()
         {
             try
             {
-                // Connect to the database.
-                using var db = DatabaseService.CreateContext();
-
-                // Get work orders that are not completed or cancelled.
-                // Also load the customer and vehicle information.
-                var orders = db.WorkOrders
-                    .Include(w => w.Customer)
-                    .Include(w => w.Vehicle)
-                    .Where(w => w.Status != "Completed"
-                             && w.Status != "Cancelled")
-                    .OrderByDescending(w => w.StartedAt)
-                    .ToList();
-
                 // Clear old rows so the list does not have duplicates.
                 dgvWorkOrders.Rows.Clear();
 
-                foreach (var order in orders)
+                // Get work orders that are not completed or cancelled.
+                // Also load the customer and vehicle information.
+                foreach (var order in WorkOrderService.GetInProgress(true))
                 {
                     // Get the status pin saved with this work order.
                     // Blue is the default.
@@ -163,11 +118,7 @@ namespace SuperShopInvoicer.Forms
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    "Unable to load work orders: " + ex.Message);
-            }
+            catch (Exception ex) { MessageBox.Show($"Unexpected error: {ex.Message}"); }
         }
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -281,18 +232,8 @@ namespace SuperShopInvoicer.Forms
 
             try
             {
-                // Connect to the database.
-                using var db = DatabaseService.CreateContext();
-
                 // Find the work order using its ID.
-                var order = db.WorkOrders
-                    .FirstOrDefault(w => w.WorkOrderId == workOrderId);
-
-                if (order == null)
-                {
-                    MessageBox.Show("Work order not found.");
-                    return;
-                }
+                var order = WorkOrderService.GetWorkOrder(workOrderId);
 
                 // TODO (EF Core): Remove related work order records
                 // before deleting the work order itself.
@@ -305,11 +246,8 @@ namespace SuperShopInvoicer.Forms
                     "Removal is not finished yet. Related records " +
                     "must be handled before deleting this work order.");
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    "Unable to remove work order: " + ex.Message);
-            }
+            catch (ArgumentException ex) { MessageBox.Show($"Failed to remove work order: {ex.Message}"); }
+            catch (Exception ex) { MessageBox.Show($"Unexpected error: {ex.Message}"); }
         }
     }
 }

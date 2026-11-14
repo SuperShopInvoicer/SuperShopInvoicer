@@ -24,9 +24,32 @@ namespace SuperShopInvoicer.Forms
                 MessageBox.Show("Please complete the required fields.");
                 return;
             }
-            // Kofi do this, // Connect this entry to the database through the main Work Order save process.
-            DialogResult = DialogResult.OK;
-            Close();
+
+            try
+            {
+                // TODO: Need to get the workOrderId for the part we are adding
+                // WorkOrderService.AddPart(workOrderId, PartTitle, Distributor, PartNumber, Quantity, UnitCost);
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is ArgumentOutOfRangeException)
+            {
+                MessageBox.Show(
+                    $"Failed to add part: {ex.Message}",
+                    "Add Labor",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Unexpected error: {ex.Message}",
+                    "Add Labor",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
     }
 }

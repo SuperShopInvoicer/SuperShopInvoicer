@@ -14,7 +14,7 @@ namespace SuperShopInvoicer.Forms
         public WorkOrderFormOld()
         {
             InitializeComponent();
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
             SetupColumns();
             LoadHeader("1001", "Josue Palacios", "2010 Honda Civic SI", "In Progress", "2026-10-24");
             LoadDummyData();
@@ -30,7 +30,7 @@ namespace SuperShopInvoicer.Forms
         public WorkOrderFormOld(string workNumber, string customer, string vehicle, string status, string started)
         {
             InitializeComponent();
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
             SetupColumns();
             LoadHeader(workNumber, customer, vehicle, status, started);
             LoadDummyData();
@@ -56,7 +56,7 @@ namespace SuperShopInvoicer.Forms
             btnGenerateInvoice.Visible = isCompleted;
             btnMarkCompleted.Visible = !isCompleted;
 
-            bool canEdit = !isCompleted || AppSession.IsAdmin;
+            bool canEdit = !isCompleted || AppSession.User.IsAdmin;
             btnAddItem.Visible = canEdit;
             btnEditItem.Visible = canEdit;
             btnRemoveItem.Visible = canEdit;
@@ -141,7 +141,7 @@ namespace SuperShopInvoicer.Forms
 
         private void btnGenerateInvoice_Click(object sender, EventArgs e)
         {
-            // TODO (EF Core): WorkOrderService.GenerateInvoice(workOrderId, AppSession.UserId). Same as CompletedForm.
+            // TODO (EF Core): WorkOrderService.GenerateInvoice(workOrderId, AppSession.User.Id). Same as CompletedForm.
 
             // Kofi: function will need to build an Invoice for that work order. Snapshot customer name, phone, vehicle
             // description, VIN, plus Subtotal, CardFees, TotalDue, AmountPaid, RemainingBalance.

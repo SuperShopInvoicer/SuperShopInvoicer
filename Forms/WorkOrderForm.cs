@@ -71,7 +71,8 @@ namespace SuperShopInvoicer.Forms
             btnRemovePart.Click += (s, e) => RemoveSelected(dgvParts);
             btnRemoveTechnician.Click += (s, e) => RemoveSelected(dgvTechnicians);
             btnSave.Click += (s, e) => SaveWorkOrder();
-            btnSaveClose.Click += (s, e) => {
+            btnSaveClose.Click += (s, e) =>
+            {
                 if (SaveWorkOrder())
                 {
                     Close();
@@ -157,7 +158,7 @@ namespace SuperShopInvoicer.Forms
         // Make an invoice from the saved work order, or open the invoice if it exists.
         private void GenerateInvoice(object? sender, EventArgs e)
         {
-            if (!_workOrderId.HasValue || AppSession.UserId <= 0) { MessageBox.Show("Save the work order and sign in first."); return; }
+            if (!_workOrderId.HasValue || AppSession.User.Id <= 0) { MessageBox.Show("Save the work order and sign in first."); return; }
             try
             {
                 using var db = DatabaseService.CreateContext();
@@ -175,7 +176,7 @@ namespace SuperShopInvoicer.Forms
                     {
                         InvoiceNumber = "INV-" + order.WorkOrderId,
                         WorkOrderId = order.WorkOrderId,
-                        CreatedByUserId = AppSession.UserId,
+                        CreatedByUserId = AppSession.User.Id,
                         InvoiceDate = DateTime.Now,
                         CustomerNameSnapshot = order.Customer.FirstName + " " + order.Customer.LastName,
                         CustomerPhoneSnapshot = order.Customer.Phone,
@@ -608,7 +609,7 @@ namespace SuperShopInvoicer.Forms
                 _loading = false; UpdateStatusPin(); RecalculateTotals(); LoadPayments();
                 btnMarkCompleted.Enabled = order.Status != "Completed";
                 btnGenerateInvoice.Enabled = order.Status == "Completed";
-                bool canEdit = order.Status != "Completed" || AppSession.IsAdmin;
+                bool canEdit = order.Status != "Completed" || AppSession.User.IsAdmin;
                 foreach (var b in new[] { btnAddLabor, btnRemoveLabor, btnAddPart, btnRemovePart, btnAddWaste, btnRemoveWaste, btnAddTechnician, btnRemoveTechnician, btnSave, btnSaveClose }) b.Enabled = canEdit;
             }
             catch (Exception ex) { _loading = false; MessageBox.Show("Unable to load work order: " + ex.Message); }
@@ -617,7 +618,7 @@ namespace SuperShopInvoicer.Forms
         // Check the information and save the work order and its items to the database.
         private bool SaveWorkOrder()
         {
-            if (AppSession.UserId <= 0) { MessageBox.Show("Please sign in with a database account before saving."); return false; }
+            if (AppSession.User.Id <= 0) { MessageBox.Show("Please sign in with a database account before saving."); return false; }
             if (string.IsNullOrWhiteSpace(txtCustomerName.Text) || string.IsNullOrWhiteSpace(txtPhone.Text))
             { MessageBox.Show("Enter a customer name and phone number."); return false; }
             var name = txtCustomerName.Text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -647,7 +648,7 @@ namespace SuperShopInvoicer.Forms
                 WorkOrder? order = _workOrderId.HasValue ? db.WorkOrders.Find(_workOrderId.Value) : null;
                 if (order == null)
                 {
-                    order = new WorkOrder { CreatedByUserId = AppSession.UserId, CreatedAt = DateTime.Now };
+                    order = new WorkOrder { CreatedByUserId = AppSession.User.Id, CreatedAt = DateTime.Now };
                     db.WorkOrders.Add(order);
                 }
                 order.CustomerId = customer.CustomerId; order.VehicleId = vehicle.VehicleId;
@@ -759,7 +760,7 @@ namespace SuperShopInvoicer.Forms
 
                     WorkOrderNote newNote = new WorkOrderNote();
                     newNote.WorkOrderId = workOrderId;
-                    newNote.UserId = AppSession.UserId;
+                    newNote.UserId = AppSession.User.Id;
                     newNote.NoteType = noteType;
                     newNote.NoteText = noteText;
                     newNote.CreatedAt = noteDate;

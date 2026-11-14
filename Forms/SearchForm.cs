@@ -13,7 +13,7 @@ namespace SuperShopInvoicer.Forms
         {
             InitializeComponent();
             AcceptButton = btnSearch; // pressing Enter causes Search
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
             cmbSearchBy.Items.AddRange(new object[] { "Customer Name", "Phone", "Work Order #", "VIN" });
             cmbSearchBy.SelectedIndex = 0;
 
@@ -158,9 +158,7 @@ namespace SuperShopInvoicer.Forms
         private void dgvResults_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             // TODO (EF Core): WorkOrderService.GetWorkOrder(workOrderId) is called inside the work order form
-            // Kofi: This one should return one WorkOrder with everything the work order screen
-            // shows: Customer, Vehicle, WorkOrderParts (with Distributor), WorkOrderLabors (with technician), WorkOrderTechnicians, WorkOrderWastes,
-            // Payments, WorkOrderNotes, and Invoice **if one exists
+            // WorkOrderService.GetWorkOrder(workOrderId);
 
             // Me: pass hidden WorkOrderId, repoint to Christian's form when/if we swap, and re-run the search after it closes
             // Christian's WorkOrderForm needs a WorkOrderForm(int workOrderId) constructor that calls GetWorkOrder.

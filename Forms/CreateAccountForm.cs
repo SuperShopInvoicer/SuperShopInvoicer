@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Security.Authentication;
 using System.Text;
 using System.Windows.Forms;
 
@@ -23,11 +24,8 @@ namespace SuperShopInvoicer.Forms
 
         private void btnSave_Click(object sender, EventArgs e)
         {
-            // TODO (EF Core): call AuthenticationService.CreateAccount(accessCode, username, password).
-
-            // Kofi: check the access code, reject a username that's already taken, hash password and insert the AppUser
-
             // Me: validate the code is 10 digits before calling
+            // Kofi: ^ unsure if this is necessary, if the access code isn't long enough it won't be found anyway
             if (string.IsNullOrWhiteSpace(txtAccessCode.Text) ||
                 string.IsNullOrWhiteSpace(txtUserName.Text) ||
                 string.IsNullOrWhiteSpace(txtPassword.Text) ||
@@ -45,10 +43,43 @@ namespace SuperShopInvoicer.Forms
                 return;
             }
 
-            lblError.Visible = false;
-            MessageBox.Show("Account created (xxxxxxx).", "Create Account",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            this.Close();
+            // TODO: Add UI Form to generate access codes
+            try
+            {
+                var userId = AccountService.CreateAccount(txtAccessCode.Text, txtUserName.Text, txtPassword.Text);
+
+                lblError.Visible = false;
+                MessageBox.Show(
+                    $"Account created (UserID: {userId}).",
+                    "Create Account",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+
+                this.Close();
+            }
+            catch (AuthenticationException ex)
+            {
+                MessageBox.Show(
+                    $"Failed to create user: {ex.Message}",
+                    "Create Account",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+
+                return;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Unexpected error: {ex.Message}).",
+                    "Create Account",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+
+                return;
+            }
         }
     }
 }
