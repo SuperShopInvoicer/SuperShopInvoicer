@@ -71,7 +71,8 @@ namespace SuperShopInvoicer.Forms
             btnRemovePart.Click += (s, e) => RemoveSelected(dgvParts);
             btnRemoveTechnician.Click += (s, e) => RemoveSelected(dgvTechnicians);
             btnSave.Click += (s, e) => SaveWorkOrder();
-            btnSaveClose.Click += (s, e) => {
+            btnSaveClose.Click += (s, e) =>
+            {
                 if (SaveWorkOrder())
                 {
                     Close();
