@@ -40,7 +40,7 @@ namespace SuperShopInvoicer.Forms
         private void btnEditUser_Click(object sender, EventArgs e)
         {
             // TODO (EF Core): Use case: change any user's name/password.
-            // AccountService.UpdateUser(userId, newUsername, newPassword);
+            // AccountService.UpdateUser(AppSession.User, userId, newUsername, newPassword);
 
             // Me: popup with username + new password + verify + read userId from
             // hidden colUserId. Grid should reload
