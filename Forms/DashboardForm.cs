@@ -49,6 +49,11 @@ namespace SuperShopInvoicer.Forms
             new SearchForm().ShowDialog();
         }
 
+        private void btnPowerBi_Click(object sender, EventArgs e)
+        {
+            ReportLauncher.OpenDashboard();
+        }
+
         private void btnUserSettings_Click(object sender, EventArgs e)
         {
             new UserSettingsForm().ShowDialog();

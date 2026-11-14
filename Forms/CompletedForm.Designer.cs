@@ -69,7 +69,7 @@
             btnPowerBi.Name = "btnPowerBi";
             btnPowerBi.Size = new Size(94, 29);
             btnPowerBi.TabIndex = 3;
-            btnPowerBi.Text = "Power Bi";
+            btnPowerBi.Text = "Analytics";
             btnPowerBi.UseVisualStyleBackColor = true;
             btnPowerBi.Click += btnPowerBi_Click;
             // 

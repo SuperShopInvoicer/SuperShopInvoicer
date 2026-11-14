@@ -69,7 +69,7 @@ namespace SuperShopInvoicer.Forms
 
         private void btnPowerBi_Click(object sender, EventArgs e)
         {
-            // TODO (Power BI): launch the Power BI report whenever completed
+            ReportLauncher.OpenDashboard();
         }
 
         private void btnGenerateInvoice_Click(object sender, EventArgs e)
