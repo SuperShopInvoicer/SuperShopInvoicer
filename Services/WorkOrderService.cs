@@ -40,8 +40,11 @@ public static class WorkOrderService
     public static List<WorkOrder> GetInProgress(bool descending = false)
     {
         var db = DatabaseService.CreateContext();
-        var query = db.WorkOrders.Where(v => v.Status == "In Progress");
-        return (!descending ? query.OrderBy(v => v.UpdatedAt) : query.OrderByDescending(v => v.UpdatedAt)).ToList();
+        var query = db.WorkOrders
+            .Include(e => e.Customer)
+            .Include(e => e.Vehicle)
+            .Where(e => e.Status != "Completed" && e.Status != "Cancelled");
+        return (!descending ? query.OrderBy(e => e.StartedAt) : query.OrderByDescending(e => e.StartedAt)).ToList();
     }
 
     public static List<WorkOrder> GetCompleted(bool descending = false)
