@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Security.Authentication;
 using System.Windows.Forms;
 
 namespace SuperShopInvoicer.Forms
@@ -38,9 +39,18 @@ namespace SuperShopInvoicer.Forms
                 return;
             }
 
-            // TODO (EF Core): AuthenticationService.ChangePassword(AppSession.User.Id, currentPassword, newPassword)
-
-            // Kofi: verify the current password. If it matches, hash the new password and SaveChanges
+            try
+            {
+                AccountService.ChangePassword(AppSession.User, txtCurrent.Text, txtNew.Text);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is AuthenticationException)
+            {
+                MessageBox.Show($"Failed to change password: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Unexpected error: {ex.Message}");
+            }
 
             txtCurrent.Clear();
             txtNew.Clear();

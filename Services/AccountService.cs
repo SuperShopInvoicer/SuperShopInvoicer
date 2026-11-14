@@ -94,32 +94,37 @@ public static class AccountService
         return newUser.UserId;
     }
 
-    // TODO: Ensure that the username doesn't collide, this should probably be a db constraint if possible
-    public static void ChangeUsername(int userId, string currentPassword, string username)
+    public static void ChangeUsername(UserSession session, string currentPassword, string username)
     {
         var db = DatabaseService.CreateContext();
 
-        var user = db.AppUsers.Single(e => e.UserId == userId);
+        var user = db.AppUsers.SingleOrDefault(e => e.UserId == session.Id);
+        if (user == null)
+            throw new ArgumentException("App User doesn't exist");
+
+        var checkUsernameExists = db.AppUsers.Any(e => e.Username == username);
+        if (checkUsernameExists)
+            throw new ArgumentException("Username is already taken");
 
         if (!verifyPassword(currentPassword, user.PasswordHash))
             throw new AuthenticationException("Incorrect password");
 
         user.Username = username;
-
         db.SaveChanges();
     }
 
-    public static void ChangePassword(int userId, string currentPassword, string newPassword)
+    public static void ChangePassword(UserSession session, string currentPassword, string newPassword)
     {
         var db = DatabaseService.CreateContext();
 
-        var user = db.AppUsers.Single(e => e.UserId == userId);
+        var user = db.AppUsers.SingleOrDefault(e => e.UserId == session.Id);
+        if (user == null)
+            throw new ArgumentException("App User doesn't exist");
 
         if (!verifyPassword(currentPassword, user.PasswordHash))
             throw new AuthenticationException("Incorrect password");
 
         user.PasswordHash = hashPassword(newPassword);
-
         db.SaveChanges();
     }
 
