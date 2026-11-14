@@ -116,6 +116,11 @@ namespace SuperShopInvoicer.Forms
             LoadInProgressOrders();
         }
 
+        private void btnPowerBi_Click(object sender, EventArgs e)
+        {
+            ReportLauncher.OpenDashboard();
+        }
+
         private void dgvWorkOrders_CellDoubleClick(
             object sender, DataGridViewCellEventArgs e)
         {

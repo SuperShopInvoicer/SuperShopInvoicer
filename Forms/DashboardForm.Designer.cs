@@ -73,8 +73,9 @@ namespace SuperShopInvoicer.Forms
             btnPowerBi.Name = "btnPowerBi";
             btnPowerBi.Size = new Size(150, 150);
             btnPowerBi.TabIndex = 3;
-            btnPowerBi.Text = "Power Bi";
+            btnPowerBi.Text = "Analytics";
             btnPowerBi.UseVisualStyleBackColor = true;
+            btnPowerBi.Click += btnPowerBi_Click;
             //
             // btnInProgress
             //
