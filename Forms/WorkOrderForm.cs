@@ -12,6 +12,11 @@ namespace SuperShopInvoicer.Forms
 {
     public partial class WorkOrderForm : Form
     {
+        private readonly List<Button> _editButtons = new List<Button>();
+        private bool _manualPin;
+        private bool _changingPin;
+        private string _lastStatus = "In Progress";
+
         private bool _updatingTotals;
         private int? _workOrderId;
         private int? _customerId;
@@ -29,6 +34,7 @@ namespace SuperShopInvoicer.Forms
         public WorkOrderForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             InitializeWorkOrderBehavior();
         }
 
@@ -86,7 +92,10 @@ namespace SuperShopInvoicer.Forms
             txtPhone.TextChanged += (s, e) => { if (!_loading) { _customerId = null; _vehicleId = null; } };
             cmbStatusPin.SelectedIndexChanged += StatusPinChanged;
             UpdateStatusPin();
+            btnAddPayment.Click += AddPaymentClicked;
             SetupPaymentsTab();
+            SetupEditButtons();
+            SetupStatusPins();
             RecalculateTotals();
         }
 
@@ -116,6 +125,12 @@ namespace SuperShopInvoicer.Forms
             btnGenerateInvoice.Location = new Point(720, 275);
             btnGenerateInvoice.Size = new Size(140, 30);
             btnGenerateInvoice.Click += GenerateInvoice;
+            Button addPaymentButton = new Button();
+            addPaymentButton.Text = "Add Payment";
+            addPaymentButton.Location = new Point(165, 310);
+            addPaymentButton.Size = new Size(140, 30);
+            addPaymentButton.Click += AddPaymentClicked;
+            tab.Controls.Add(addPaymentButton);
             tab.Controls.AddRange(new Control[] { dgvPayments, lblAmountPaid, lblRemaining, btnMarkCompleted, btnGenerateInvoice });
             tabWorkOrder.TabPages.Add(tab);
             UpdatePaymentTotals(0m);
@@ -140,9 +155,9 @@ namespace SuperShopInvoicer.Forms
             using var db = DatabaseService.CreateContext();
             var payments = db.Payments.Include(x => x.PaymentType).Where(x => x.WorkOrderId == _workOrderId.Value).ToList();
             foreach (var payment in payments)
-                dgvPayments.Rows.Add(payment.PaymentDate.ToString("MM/dd/yyyy"), payment.PaymentType.PaymentTypeName,
-                    payment.PaymentAmount.ToString("C"), payment.CardFeeAmount.ToString("C"), payment.TotalCharged.ToString("C"));
-            UpdatePaymentTotals(payments.Sum(x => x.PaymentAmount));
+                dgvPayments.Rows[dgvPayments.Rows.Add(payment.PaymentDate.ToString("MM/dd/yyyy"), payment.PaymentType.PaymentTypeName,
+                    payment.PaymentAmount.ToString("C"), payment.CardFeeAmount.ToString("C"), payment.TotalCharged.ToString("C"))].Tag = payment.PaymentId;
+            UpdatePaymentTotals(payments.Sum(x => x.TotalCharged));
         }
 
         // Try to mark this work order completed. The save method checks the balance.
@@ -150,8 +165,12 @@ namespace SuperShopInvoicer.Forms
         {
             if (!_workOrderId.HasValue) { MessageBox.Show("Save the work order first."); return; }
             cmbStatus.Text = "Completed";
-            dtpCompletedAt.Checked = true;
-            dtpCompletedAt.Value = DateTime.Now;
+            // Only set the completion date if one has not already been selected.
+            if (!dtpCompletedAt.Checked)
+            {
+                dtpCompletedAt.Value = DateTime.Now;
+                dtpCompletedAt.Checked = true;
+            }
             if (SaveWorkOrder()) { btnMarkCompleted.Enabled = false; btnGenerateInvoice.Enabled = true; }
         }
 
@@ -171,7 +190,7 @@ namespace SuperShopInvoicer.Forms
                 var invoice = db.Invoices.FirstOrDefault(x => x.WorkOrderId == order.WorkOrderId);
                 if (invoice == null)
                 {
-                    decimal paid = db.Payments.Where(x => x.WorkOrderId == order.WorkOrderId).Sum(x => (decimal?)x.PaymentAmount) ?? 0m;
+                    decimal paid = db.Payments.Where(x => x.WorkOrderId == order.WorkOrderId).Sum(x => (decimal?)x.TotalCharged) ?? 0m;
                     invoice = new Invoice
                     {
                         InvoiceNumber = "INV-" + order.WorkOrderId,
@@ -184,9 +203,9 @@ namespace SuperShopInvoicer.Forms
                         Vinsnapshot = order.Vehicle.Vin,
                         Subtotal = order.Subtotal,
                         CardFees = order.CardFees,
-                        TotalDue = order.TotalDue,
+                        TotalDue = order.Subtotal + order.CardFees,
                         AmountPaid = paid,
-                        RemainingBalance = order.TotalDue - paid
+                        RemainingBalance = order.Subtotal + order.CardFees - paid
                     };
                     db.Invoices.Add(invoice); db.SaveChanges();
                     foreach (var x in order.WorkOrderLabors)
@@ -288,11 +307,12 @@ namespace SuperShopInvoicer.Forms
             using (var form = new AddTechnicianForm())
             {
                 if (form.ShowDialog(this) != DialogResult.OK) return;
-                string number = Field<TextBox>(form, "txtEmployeeNumber").Text.Trim();
-                string first = Field<TextBox>(form, "txtFirstName").Text.Trim();
-                string last = Field<TextBox>(form, "txtLastName").Text.Trim();
+                string number = form.EmployeeNumber;
+                string first = form.FirstName;
+                string last = form.LastName;
                 if (number.Length == 0 || first.Length == 0 || last.Length == 0)
                 { MessageBox.Show("Enter the technician's employee number and name."); return; }
+                if (HasTechnician(number, null)) { MessageBox.Show("Employee is already assigned."); return; }
                 dgvTechnicians.Rows.Add(number, first, last);
             }
         }
@@ -365,7 +385,7 @@ namespace SuperShopInvoicer.Forms
         // Add up labor, parts, and waste, then update the subtotal and total due.
         private void RecalculateTotals()
         {
-            if (_updatingTotals) return;
+            if (_updatingTotals || _loading) return;
             _updatingTotals = true;
             try
             {
@@ -401,7 +421,7 @@ namespace SuperShopInvoicer.Forms
                     {
                         amountPaid = db.Payments
                             .Where(p => p.WorkOrderId == _workOrderId.Value)
-                            .Sum(p => (decimal?)p.PaymentAmount) ?? 0m;
+                            .Sum(p => (decimal?)p.TotalCharged) ?? 0m;
                     }
                 }
 
@@ -411,6 +431,7 @@ namespace SuperShopInvoicer.Forms
                 // Display the amounts.
                 txtSubtotal.Text = subtotal.ToString("F2");
                 txtTotalDue.Text = totalDue.ToString("F2");
+                UpdatePaymentTotals(amountPaid);
             }
             finally { _updatingTotals = false; }
         }
@@ -508,7 +529,7 @@ namespace SuperShopInvoicer.Forms
                 Vehicle? selected = vehicles.Count == 1 ? vehicles[0] : null;
                 if (selected == null)
                 {
-                    using var picker = new Form { Text = "Select Motorcycle", Width = 560, Height = 340, StartPosition = FormStartPosition.CenterParent };
+                    using var picker = new Form { Text = "Select Motorcycle", Width = 560, Height = 340, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent };
                     var list = new ListBox { Dock = DockStyle.Fill, DisplayMember = "Text" };
                     foreach (var v in vehicles) list.Items.Add(new VehicleChoice(v));
                     var choose = new Button { Text = "Select", Dock = DockStyle.Bottom, Height = 40, DialogResult = DialogResult.OK };
@@ -545,28 +566,9 @@ namespace SuperShopInvoicer.Forms
         {
             // The status pin is independent of the work order's Completed status.
             // The status pin dropdown is added in the Designer file.
-            string pin = cmbStatusPin.Text;
-
-            if (pin == "Waiting on Part")
-            {
-                lblStatusPinColor.Text = "🟡";
-            }
-            else if (pin == "Quote")
-            {
-                lblStatusPinColor.Text = "🟣";
-            }
-            else if (pin == "Waiting for Pickup")
-            {
-                lblStatusPinColor.Text = "🟢";
-            }
-            else if (pin == "Pinned")
-            {
-                lblStatusPinColor.Text = "🔴";
-            }
-            else
-            {
-                lblStatusPinColor.Text = "🔵";
-            }
+            lblStatusPinColor.Text = "";
+            lblStatusPinColor.Invalidate();
+            cmbStatus.BackColor = StatusPins.StatusColor(cmbStatus.Text);
         }
 
         // Fill in the form with the saved customer, vehicle, and work order information.
@@ -587,7 +589,9 @@ namespace SuperShopInvoicer.Forms
                 txtYear.Text = order.Vehicle.ModelYear?.ToString() ?? ""; txtMake.Text = order.Vehicle.Make ?? "";
                 txtModel.Text = order.Vehicle.Model ?? ""; txtVIN.Text = order.Vehicle.Vin ?? "";
                 txtLicensePlate.Text = order.Vehicle.LicensePlate ?? "";
-                cmbStatus.Text = order.Status; cmbStatusPin.Text = order.StatusPin ?? "In Progress";
+                cmbStatus.Text = order.Status; cmbStatusPin.Text = StatusPins.Resolve(order);
+                _lastStatus = order.Status;
+                _manualPin = !string.IsNullOrEmpty(order.StatusPin);
                 dtpStartedAt.Value = order.StartedAt; dtpCompletedAt.Checked = order.CompletedAt.HasValue;
                 if (order.CompletedAt.HasValue) dtpCompletedAt.Value = order.CompletedAt.Value;
                 dgvLabor.Rows.Clear(); dgvParts.Rows.Clear(); dgvWaste.Rows.Clear(); dgvTechnicians.Rows.Clear();
@@ -606,11 +610,13 @@ namespace SuperShopInvoicer.Forms
                     _savedNoteIds[grid.Rows[noteRow]] = x.NoteId;
                 }
                 txtCardFees.Text = order.CardFees.ToString("F2");
-                _loading = false; UpdateStatusPin(); RecalculateTotals(); LoadPayments();
+                _loading = false; UpdateStatusPin(); RecalculateTotals();
+                LoadPayments();
                 btnMarkCompleted.Enabled = order.Status != "Completed";
                 btnGenerateInvoice.Enabled = order.Status == "Completed";
                 bool canEdit = order.Status != "Completed" || AppSession.User.IsAdmin;
-                foreach (var b in new[] { btnAddLabor, btnRemoveLabor, btnAddPart, btnRemovePart, btnAddWaste, btnRemoveWaste, btnAddTechnician, btnRemoveTechnician, btnSave, btnSaveClose }) b.Enabled = canEdit;
+                foreach (var button in _editButtons) button.Enabled = canEdit;
+                foreach (var b in new[] { btnAddLabor, btnRemoveLabor, btnAddPart, btnRemovePart, btnAddWaste, btnRemoveWaste, btnAddTechnician, btnRemoveTechnician, btnSave, btnSaveClose, btnAddCustomerNote, btnAddEmployeeNote }) b.Enabled = canEdit;
             }
             catch (Exception ex) { _loading = false; MessageBox.Show("Unable to load work order: " + ex.Message); }
         }
@@ -652,13 +658,13 @@ namespace SuperShopInvoicer.Forms
                     db.WorkOrders.Add(order);
                 }
                 order.CustomerId = customer.CustomerId; order.VehicleId = vehicle.VehicleId;
-                order.Status = cmbStatus.Text; order.StatusPin = cmbStatusPin.Text;
+                order.Status = cmbStatus.Text; order.StatusPin = _manualPin ? cmbStatusPin.Text : null;
                 order.StartedAt = dtpStartedAt.Value; order.CompletedAt = dtpCompletedAt.Checked ? dtpCompletedAt.Value : null;
                 order.Subtotal = Number(txtSubtotal.Text); order.CardFees = Number(txtCardFees.Text);
-                order.TotalDue = Number(txtTotalDue.Text) + Number(txtCardFees.Text); order.UpdatedAt = DateTime.Now;
+                order.TotalDue = order.Subtotal + order.CardFees; order.UpdatedAt = DateTime.Now;
                 if (order.Status == "Completed")
                 {
-                    decimal paid = _workOrderId.HasValue ? db.Payments.Where(p => p.WorkOrderId == _workOrderId.Value).Sum(p => (decimal?)p.PaymentAmount) ?? 0m : 0m;
+                    decimal paid = _workOrderId.HasValue ? db.Payments.Where(p => p.WorkOrderId == _workOrderId.Value).Sum(p => (decimal?)p.TotalCharged) ?? 0m : 0m;
                     if (paid < order.TotalDue) { MessageBox.Show("Cannot complete this order until its remaining balance is zero."); return false; }
                     order.CompletedAt ??= DateTime.Now;
                 }
@@ -780,5 +786,357 @@ namespace SuperShopInvoicer.Forms
                 }
             }
         }
+
+        #region Work Order Editing and Status Pins
+
+        // Connect the status pin events to their methods.
+        private void SetupStatusPins()
+        {
+            // Only display the four status pins defined in FR-3.6.10.
+            cmbStatusPin.Items.Clear();
+            cmbStatusPin.Items.AddRange(new object[] { "In Progress", "Waiting on Part", "Quote", "Waiting for Pickup" });
+            cmbStatusPin.Text = StatusPins.DefaultFor(cmbStatus.Text);
+            _lastStatus = cmbStatus.Text;
+            UpdateStatusPin();
+            cmbStatusPin.SelectionChangeCommitted += StatusPinSelected;
+            cmbStatus.SelectedIndexChanged += WorkOrderStatusChanged;
+            lblStatusPinColor.DoubleClick += ResetStatusPin;
+            lblStatusPinColor.Paint += PaintStatusPin;
+        }
+
+        // Draw the selected pin beside the dropdown.
+        private void PaintStatusPin(object? sender, PaintEventArgs e)
+        {
+            StatusPins.DrawCircle(e.Graphics, lblStatusPinColor.ClientRectangle, cmbStatusPin.Text);
+        }
+
+        private void StatusPinSelected(object? sender, EventArgs e)
+        {
+            if (_changingPin)
+            {
+                return;
+            }
+            // A selection made by the employee is saved as a manual pin.
+            _manualPin = true;
+            UpdateStatusPin();
+        }
+
+        private void WorkOrderStatusChanged(object? sender, EventArgs e)
+        {
+            if (_loading || cmbStatus.Text == _lastStatus)
+            {
+                return;
+            }
+            // Keep the old pin in case the user selects No.
+            string oldPin = cmbStatusPin.Text;
+            _lastStatus = cmbStatus.Text;
+            _changingPin = true;
+            DialogResult answer = MessageBox.Show("Would you also like to change the status pin?", "Change Status Pin",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer == DialogResult.Yes)
+            {
+                _manualPin = false;
+                cmbStatusPin.Text = StatusPins.DefaultFor(cmbStatus.Text);
+            }
+            else
+            {
+                _manualPin = true;
+                cmbStatusPin.Text = oldPin;
+            }
+            _changingPin = false;
+            UpdateStatusPin();
+        }
+
+        // Double click the color to reset the pin to automatic.
+        private void ResetStatusPin(object? sender, EventArgs e)
+        {
+            _manualPin = false;
+            cmbStatusPin.Text = StatusPins.DefaultFor(cmbStatus.Text);
+        }
+
+        // Add an Edit button to each section of the work order.
+        private void SetupEditButtons()
+        {
+            AddEditButton(btnRemoveLabor, dgvLabor);
+            AddEditButton(btnRemovePart, dgvParts);
+            AddEditButton(btnRemoveWaste, dgvWaste);
+            AddEditButton(btnRemoveTechnician, dgvTechnicians);
+
+            // Make room for the note edit buttons.
+            btnAddCustomerNote.Left -= 145;
+            txtCustomerNoteEntry.Width -= 145;
+            AddEditButton(btnAddCustomerNote, dgvCustomerNotes);
+            btnAddEmployeeNote.Left -= 145;
+            txtEmployeeNoteEntry.Width -= 145;
+            AddEditButton(btnAddEmployeeNote, dgvEmployeeNotes);
+
+            Button paymentButton = new Button();
+            paymentButton.Text = "Edit Payment";
+            paymentButton.Location = new Point(15, 310);
+            paymentButton.Size = new Size(140, 30);
+            paymentButton.Visible = AppSession.User.IsAdmin;
+            paymentButton.Click += EditPaymentClicked;
+            dgvPayments.Parent.Controls.Add(paymentButton);
+            TabPage? tab = dgvPayments.Parent as TabPage;
+            if (tab != null)
+            {
+                tab.AutoScroll = true;
+            }
+        }
+
+        // Save the work order first so the payment has a valid database ID.
+        private void AddPaymentClicked(object? sender, EventArgs e)
+        {
+            if (cmbStatus.Text == "Completed" || cmbStatus.Text == "Cancelled")
+            {
+                MessageBox.Show("Payments can only be added to open work orders.");
+                return;
+            }
+            if (MessageBox.Show("Save the work order before recording a payment?", "Add Payment",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (!SaveWorkOrder() || !_workOrderId.HasValue) return;
+
+            using (AddPaymentForm form = new AddPaymentForm(_workOrderId.Value))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK)
+                {
+                    LoadWorkOrder(_workOrderId.Value);
+                }
+            }
+        }
+
+        private void EditPaymentClicked(object? sender, EventArgs e)
+        {
+            EditPayment();
+        }
+
+        private void AddEditButton(Button nextTo, DataGridView grid)
+        {
+            Button button = new Button();
+            button.Text = "Edit";
+            button.Size = new Size(90, nextTo.Height);
+            button.Location = new Point(nextTo.Right + 6, nextTo.Top);
+            // Store the grid on the button so the click handler knows which grid to edit.
+            button.Tag = grid;
+            nextTo.Parent.Controls.Add(button);
+            _editButtons.Add(button);
+            grid.ReadOnly = true;
+            grid.AllowUserToAddRows = false;
+            grid.AllowUserToDeleteRows = false;
+            button.Click += EditButtonClicked;
+        }
+
+        private void EditButtonClicked(object? sender, EventArgs e)
+        {
+            Button? button = sender as Button;
+            if (button != null)
+            {
+                DataGridView? grid = button.Tag as DataGridView;
+                if (grid != null)
+                {
+                    EditRow(grid);
+                }
+            }
+        }
+
+        // Check whether the employee is already assigned to this work order.
+        private bool HasTechnician(string number, DataGridViewRow? except)
+        {
+            foreach (DataGridViewRow row in dgvTechnicians.Rows)
+            {
+                if (row == except || row.IsNewRow)
+                {
+                    continue;
+                }
+                string employeeNumber = Convert.ToString(row.Cells["EmployeeNumber"].Value) ?? "";
+                if (string.Equals(employeeNumber, number, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void EditRow(DataGridView grid)
+        {
+            DataGridViewRow? row = grid.CurrentRow;
+            if (row == null || row.IsNewRow)
+            {
+                MessageBox.Show("Select a row to edit.");
+                return;
+            }
+            if (grid == dgvTechnicians)
+            {
+                using AddTechnicianForm picker = new AddTechnicianForm();
+                if (picker.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                if (HasTechnician(picker.EmployeeNumber, row))
+                {
+                    MessageBox.Show("Employee is already assigned.");
+                    return;
+                }
+                row.Cells[0].Value = picker.EmployeeNumber;
+                row.Cells[1].Value = picker.FirstName;
+                row.Cells[2].Value = picker.LastName;
+                return;
+            }
+
+            bool note = grid == dgvCustomerNotes || grid == dgvEmployeeNotes;
+            List<DataGridViewColumn> columns = new List<DataGridViewColumn>();
+            // Do not edit calculated totals or note timestamps.
+            foreach (DataGridViewColumn column in grid.Columns)
+            {
+                if (note)
+                {
+                    if (column.Index == 2)
+                    {
+                        columns.Add(column);
+                    }
+                }
+                else if (column.Name != "LaborTotal" && column.Name != "PartTotal")
+                {
+                    columns.Add(column);
+                }
+            }
+            string[] labels = new string[columns.Count];
+            string[] oldValues = new string[columns.Count];
+            for (int i = 0; i < columns.Count; i++)
+            {
+                labels[i] = columns[i].HeaderText;
+                oldValues[i] = Convert.ToString(row.Cells[columns[i].Index].Value) ?? "";
+            }
+            string title = "Edit Item";
+            if (note)
+            {
+                title = "Edit Note";
+            }
+            string[]? values = EditFields(title, labels, oldValues, note);
+            if (values == null)
+            {
+                return;
+            }
+            // Validate every field before changing the row.
+            for (int i = 0; i < columns.Count; i++)
+            {
+                string name = columns[i].Name;
+                if (string.IsNullOrWhiteSpace(values[i]) && name != "Distributor" && name != "PartNumber")
+                {
+                    MessageBox.Show("Complete the required fields.");
+                    return;
+                }
+                if (name == "LaborHours" || name == "HourlyRate" || name == "Quantity" || name == "UnitPrice" || name == "WasteCost")
+                {
+                    decimal number;
+                    if (!decimal.TryParse(values[i], out number) || number < 0)
+                    {
+                        MessageBox.Show("Enter a valid non-negative number.");
+                        return;
+                    }
+                }
+            }
+            for (int i = 0; i < columns.Count; i++)
+            {
+                row.Cells[columns[i].Index].Value = values[i];
+            }
+            RecalculateTotals();
+        }
+
+        // A bigger textbox is used for notes so the whole note can be seen.
+        private string[]? EditFields(string title, string[] labels, string[] values, bool note = false)
+        {
+            using Form form = new Form();
+            form.Text = title;
+            form.ShowInTaskbar = false;
+            form.StartPosition = FormStartPosition.CenterParent;
+            form.ClientSize = new Size(460, labels.Length * 65 + 65);
+            if (note)
+            {
+                form.ClientSize = new Size(680, 410);
+            }
+            List<TextBox> boxes = new List<TextBox>();
+            for (int i = 0; i < labels.Length; i++)
+            {
+                Label label = new Label();
+                label.Text = labels[i];
+                label.AutoSize = true;
+                label.Location = new Point(12, 12 + i * 65);
+                form.Controls.Add(label);
+                TextBox box = new TextBox();
+                box.Text = values[i];
+                box.Location = new Point(12, 34 + i * 65);
+                box.Size = new Size(form.ClientSize.Width - 24, 26);
+                if (note)
+                {
+                    box.Multiline = true;
+                    box.ScrollBars = ScrollBars.Vertical;
+                    box.Size = new Size(form.ClientSize.Width - 24, 315);
+                }
+                boxes.Add(box);
+                form.Controls.Add(box);
+            }
+            Button save = new Button();
+            save.Text = "Save";
+            save.DialogResult = DialogResult.OK;
+            save.Location = new Point(12, form.ClientSize.Height - 42);
+            Button cancel = new Button();
+            cancel.Text = "Cancel";
+            cancel.DialogResult = DialogResult.Cancel;
+            cancel.Location = new Point(100, form.ClientSize.Height - 42);
+            form.Controls.AddRange(new Control[] { save, cancel });
+            form.CancelButton = cancel;
+            if (form.ShowDialog(this) != DialogResult.OK)
+            {
+                return null;
+            }
+            // Return the edited text from each textbox.
+            string[] result = new string[boxes.Count];
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                result[i] = boxes[i].Text.Trim();
+            }
+            return result;
+        }
+
+        private void EditPayment()
+        {
+            if (!AppSession.User.IsAdmin || !_workOrderId.HasValue) return;
+            if (dgvPayments.CurrentRow?.Tag is not int id) { MessageBox.Show("Select a payment."); return; }
+            try
+            {
+                using var db = DatabaseService.CreateContext();
+                var payment = db.Payments.FirstOrDefault(p => p.PaymentId == id && p.WorkOrderId == _workOrderId.Value);
+                var order = db.WorkOrders.Find(_workOrderId.Value);
+                if (payment == null || order == null) return;
+                // Do not change a payment after its invoice has been issued.
+                if (db.Invoices.Any(i => i.WorkOrderId == order.WorkOrderId)) { MessageBox.Show("This order already has an invoice."); return; }
+                string[]? values = EditFields("Edit Payment", new[] { "Amount", "Date", "Remarks" },
+                    new[] { payment.PaymentAmount.ToString("F2"), payment.PaymentDate.ToString("g"), payment.Remarks ?? "" });
+                if (values == null) return;
+                if (!decimal.TryParse(values[0], out decimal amount) || amount <= 0 || !DateTime.TryParse(values[1], out DateTime date))
+                { MessageBox.Show("Enter a positive amount and valid date."); return; }
+                decimal fee = Math.Round(amount * (decimal)payment.CardFeeRate, 2);
+                decimal fees = order.CardFees - payment.CardFeeAmount + fee;
+                decimal paid = db.Payments.Where(p => p.WorkOrderId == order.WorkOrderId && p.PaymentId != id).Sum(p => (decimal?)p.TotalCharged) ?? 0m;
+                if (order.Status == "Completed" && paid + amount + fee < order.Subtotal + fees)
+                { MessageBox.Show("A completed order cannot have an unpaid balance."); return; }
+                payment.PaymentAmount = amount;
+                payment.PaymentDate = date;
+                payment.Remarks = values[2];
+                payment.CardFeeAmount = fee;
+                payment.TotalCharged = amount + fee;
+                order.CardFees = fees;
+                order.TotalDue = order.Subtotal + fees;
+                order.UpdatedAt = DateTime.Now;
+                db.SaveChanges();
+                txtCardFees.Text = fees.ToString("F2");
+                RecalculateTotals();
+                LoadPayments();
+            }
+            catch (Exception ex) { MessageBox.Show("Unable to edit payment: " + ex.Message); }
+        }
+
+        #endregion
     }
 }

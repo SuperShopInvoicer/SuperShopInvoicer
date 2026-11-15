@@ -88,6 +88,7 @@ namespace SuperShopInvoicer.Forms
             btnSave = new Button();
             btnSaveClose = new Button();
             btnCancel = new Button();
+            btnAddPayment = new Button();
             grpCustomer.SuspendLayout();
             grpVehicle.SuspendLayout();
             tabWorkOrder.SuspendLayout();
@@ -154,14 +155,14 @@ namespace SuperShopInvoicer.Forms
             // Work order status pin
             cmbStatusPin.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbStatusPin.Name = "cmbStatusPin";
-            cmbStatusPin.Items.AddRange(new object[] { "In Progress", "Waiting on Part", "Quote", "Waiting for Pickup", "Pinned" });
+            cmbStatusPin.Items.AddRange(new object[] { "In Progress", "Waiting on Part", "Quote", "Waiting for Pickup" });
             cmbStatusPin.Location = new Point(940, 62);
             cmbStatusPin.Size = new Size(155, 23);
             cmbStatusPin.SelectedIndex = 0;
             lblStatusPinColor.Name = "lblStatusPinColor";
             lblStatusPinColor.Location = new Point(1100, 62);
             lblStatusPinColor.Size = new Size(40, 25);
-            lblStatusPinColor.Text = "🔵";
+            lblStatusPinColor.Text = "";
             // lblStartedAt
             // 
             lblStartedAt.AutoSize = true;
@@ -644,6 +645,7 @@ namespace SuperShopInvoicer.Forms
             txtSubtotal.Location = new Point(700, 682);
             txtSubtotal.Name = "txtSubtotal";
             txtSubtotal.ReadOnly = true;
+            txtSubtotal.TextAlign = HorizontalAlignment.Right;
             txtSubtotal.Size = new Size(110, 23);
             txtSubtotal.TabIndex = 13;
             // 
@@ -661,6 +663,7 @@ namespace SuperShopInvoicer.Forms
             txtCardFees.Location = new Point(910, 682);
             txtCardFees.Name = "txtCardFees";
             txtCardFees.ReadOnly = true;
+            txtCardFees.TextAlign = HorizontalAlignment.Right;
             txtCardFees.Size = new Size(100, 23);
             txtCardFees.TabIndex = 15;
             // 
@@ -677,10 +680,11 @@ namespace SuperShopInvoicer.Forms
             // txtTotalDue
             // 
             txtTotalDue.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            txtTotalDue.Location = new Point(700, 717);
+            txtTotalDue.Location = new Point(735, 717);
             txtTotalDue.Name = "txtTotalDue";
             txtTotalDue.ReadOnly = true;
-            txtTotalDue.Size = new Size(310, 27);
+            txtTotalDue.Size = new Size(275, 27);
+            txtTotalDue.TextAlign = HorizontalAlignment.Right;
             txtTotalDue.TabIndex = 17;
             // 
             // btnSave
@@ -707,6 +711,12 @@ namespace SuperShopInvoicer.Forms
             btnCancel.TabIndex = 20;
             btnCancel.Text = "Cancel";
             // 
+            // btnAddPayment
+            btnAddPayment.Location = new Point(430, 720);
+            btnAddPayment.Name = "btnAddPayment";
+            btnAddPayment.Size = new Size(140, 35);
+            btnAddPayment.Text = "Add Payment";
+            btnAddPayment.UseVisualStyleBackColor = true;
             // WorkOrderForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -735,6 +745,7 @@ namespace SuperShopInvoicer.Forms
             Controls.Add(btnSave);
             Controls.Add(btnSaveClose);
             Controls.Add(btnCancel);
+            Controls.Add(btnAddPayment);
             MinimumSize = new Size(1196, 824);
             Name = "WorkOrderForm";
             StartPosition = FormStartPosition.CenterScreen;
@@ -866,6 +877,7 @@ namespace SuperShopInvoicer.Forms
         private Button btnSave;
         private Button btnSaveClose;
         private Button btnCancel;
+        private Button btnAddPayment;
         #endregion
     }
 }

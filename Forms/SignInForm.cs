@@ -17,6 +17,7 @@ namespace SuperShopInvoicer.Forms
         public SignInForm()
         {
             InitializeComponent();
+            ShowInTaskbar = true;
             AcceptButton = btnEnter; // pressing Enter triggers Sign In
         }
 
@@ -42,7 +43,7 @@ namespace SuperShopInvoicer.Forms
                 AppSession.User = userSession;
 
                 this.Hide();
-                new DashboardForm().ShowDialog();
+                new DashboardForm().ShowDialog(this);
                 this.Close();
             }
             catch (AuthenticationException ex)

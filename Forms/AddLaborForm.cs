@@ -8,6 +8,7 @@ namespace SuperShopInvoicer.Forms
         public AddLaborForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             btnAdd.Click += btnAdd_Click;
         }
 

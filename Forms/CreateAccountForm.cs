@@ -14,6 +14,7 @@ namespace SuperShopInvoicer.Forms
         public CreateAccountForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             AcceptButton = btnSave; // pressing Enter triggers Save
         }
 

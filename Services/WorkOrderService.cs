@@ -44,6 +44,7 @@ public static class WorkOrderService
             var workOrders = db.WorkOrders
                 .Include(e => e.Customer)
                 .Include(e => e.Vehicle)
+                .Include(e => e.Payments)
                 .Where(e => e.Status != "Completed" && e.Status != "Cancelled");
 
             return (!descending
@@ -419,11 +420,15 @@ public static class WorkOrderService
             if (workOrder == null)
                 throw new ArgumentException("Work Order doesn't exist");
 
-            if (workOrder.TotalDue != 0)
+            if (workOrder.Subtotal + workOrder.CardFees - db.Payments.Where(p => p.WorkOrderId == workOrderId).Sum(p => (decimal?)p.PaymentAmount).GetValueOrDefault() > 0)
                 throw new ArgumentException("Balance is non-zero, refusing to close");
 
             workOrder.Status = "Completed";
-            workOrder.CompletedAt = now;
+            // Keep the original completion date if one has already been saved.
+            if (workOrder.CompletedAt == null)
+            {
+                workOrder.CompletedAt = now;
+            }
             workOrder.UpdatedAt = now;
             db.SaveChanges();
         }
@@ -485,9 +490,9 @@ public static class WorkOrderService
                 Vinsnapshot = workOrder.Vehicle.Vin,
                 Subtotal = workOrder.Subtotal,
                 CardFees = workOrder.CardFees,
-                TotalDue = workOrder.TotalDue,
+                TotalDue = workOrder.Subtotal + workOrder.CardFees,
                 AmountPaid = totalPaid,
-                RemainingBalance = workOrder.TotalDue - totalPaid,
+                RemainingBalance = workOrder.Subtotal + workOrder.CardFees - totalPaid,
                 // InvoiceNotes = "" // TODO: Notes aren't implemented yet
             };
 

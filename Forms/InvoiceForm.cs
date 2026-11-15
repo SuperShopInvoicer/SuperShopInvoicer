@@ -8,6 +8,7 @@ namespace SuperShopInvoicer.Forms
         public InvoiceForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             LoadDummyInvoice();
         }
 
@@ -20,6 +21,7 @@ namespace SuperShopInvoicer.Forms
         public InvoiceForm(string invoiceNumber, string customer, string vehicle)
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             LoadDummyInvoice();
             lblInvoiceNumber.Text = "Invoice #: " + invoiceNumber;
             lblCustomer.Text = "Customer: " + customer;
