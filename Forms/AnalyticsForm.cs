@@ -15,7 +15,7 @@ namespace SuperShopInvoicer.Forms
         {
             InitializeComponent();
             this.dashboardUrl = dashboardUrl;
-            lblUserName.Text = AppSession.Username;
+            lblUserName.Text = AppSession.User.Name;
 
             // Fill the space under the header panel. BringToFront makes the Fill
             // control dock last, so it doesn't slide underneath the header.
