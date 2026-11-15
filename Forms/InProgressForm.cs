@@ -16,6 +16,7 @@ namespace SuperShopInvoicer.Forms
         public InProgressForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
 
             // Display the username of the person who is signed in.
             lblUserName.Text = AppSession.User.Name;
@@ -28,6 +29,16 @@ namespace SuperShopInvoicer.Forms
             // Must slit vehicle into Year/Make/Model columns (Christian).
 
             // Load the work orders from the database.
+            dgvWorkOrders.Columns.Add("colRemaining", "Remaining Balance");
+            var btnHelp = new Button
+            {
+                Text = "Help",
+                Size = btnPowerBi.Size,
+                Location = new Point(btnPowerBi.Right + 6, btnPowerBi.Top)
+            };
+            btnHelp.Click += (s, e) => { using var form = new HelpForm(); form.ShowDialog(this); };
+            Controls.Add(btnHelp);
+            StatusPins.SetupGrid(dgvWorkOrders);
             LoadInProgressOrders();
         }
 
@@ -44,26 +55,7 @@ namespace SuperShopInvoicer.Forms
                 {
                     // Get the status pin saved with this work order.
                     // Blue is the default.
-                    string pin = order.StatusPin ?? "In Progress";
-                    string status = "🔵 " + order.Status;
-
-                    // Pick the correct emoji for the status pin.
-                    if (pin == "Waiting on Part" || pin == "Yellow")
-                    {
-                        status = "🟡 " + order.Status;
-                    }
-                    else if (pin == "Quote" || pin == "Purple")
-                    {
-                        status = "🟣 " + order.Status;
-                    }
-                    else if (pin == "Waiting for Pickup" || pin == "Green")
-                    {
-                        status = "🟢 " + order.Status;
-                    }
-                    else if (pin == "Pinned" || pin == "Red")
-                    {
-                        status = "🔴 " + order.Status;
-                    }
+                    // Pick the correct emoji for the status pin (drawn as a circle).
 
                     // Add a new row to the work order list.
                     int rowIndex = dgvWorkOrders.Rows.Add();
@@ -75,7 +67,8 @@ namespace SuperShopInvoicer.Forms
                     row.Cells["colWorkOrderId"].Value = order.WorkOrderId;
 
                     // Display the work order information.
-                    row.Cells["colStatus"].Value = status;
+                    StatusPins.ShowStatus(row, order);
+                    row.Cells["colRemaining"].Value = (order.Subtotal + order.CardFees - order.Payments.Sum(p => p.TotalCharged)).ToString("C");
                     row.Cells["colWorkNumber"].Value = order.WorkOrderId.ToString();
 
                     row.Cells["colDateStart"].Value =
@@ -95,27 +88,7 @@ namespace SuperShopInvoicer.Forms
                     row.Cells["colVehicleModel"].Value =
                         order.Vehicle.Model;
 
-                    // Change the background color of the status cell.
-                    if (pin == "Waiting on Part" || pin == "Yellow")
-                    {
-                        row.Cells["colStatus"].Style.BackColor = Color.Gold;
-                    }
-                    else if (pin == "Quote" || pin == "Purple")
-                    {
-                        row.Cells["colStatus"].Style.BackColor = Color.Plum;
-                    }
-                    else if (pin == "Waiting for Pickup" || pin == "Green")
-                    {
-                        row.Cells["colStatus"].Style.BackColor = Color.LightGreen;
-                    }
-                    else if (pin == "Pinned" || pin == "Red")
-                    {
-                        row.Cells["colStatus"].Style.BackColor = Color.LightCoral;
-                    }
-                    else
-                    {
-                        row.Cells["colStatus"].Style.BackColor = Color.LightSkyBlue;
-                    }
+                    // Change the background color of the status cell using the actual status (done above).
                 }
             }
             catch (Exception ex) { MessageBox.Show($"Unexpected error: {ex.Message}"); }
@@ -130,7 +103,7 @@ namespace SuperShopInvoicer.Forms
         private void btnCompleted_Click(object sender, EventArgs e)
         {
             // Open the completed work orders form.
-            new CompletedForm().ShowDialog();
+            new CompletedForm().ShowDialog(this);
 
             // Refresh the list when the completed form closes.
             LoadInProgressOrders();
@@ -139,7 +112,8 @@ namespace SuperShopInvoicer.Forms
         private void btnSearch_Click(object sender, EventArgs e)
         {
             // Open the search form.
-            new SearchForm().ShowDialog();
+            new SearchForm().ShowDialog(this);
+            LoadInProgressOrders();
         }
 
         private void btnPowerBi_Click(object sender, EventArgs e)
@@ -171,7 +145,7 @@ namespace SuperShopInvoicer.Forms
             // WorkOrderForm uses this ID to load the saved information.
             using (var form = new WorkOrderForm(workOrderId))
             {
-                form.ShowDialog();
+                form.ShowDialog(this);
             }
 
             // Refresh the list after closing the work order.
@@ -199,7 +173,7 @@ namespace SuperShopInvoicer.Forms
             // Open a blank work order form to create a new order.
             using (var form = new WorkOrderForm())
             {
-                form.ShowDialog();
+                form.ShowDialog(this);
             }
 
             // Reload the list to show any newly saved work orders.

@@ -8,6 +8,7 @@ namespace SuperShopInvoicer.Forms
         public EditUsersForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             lblUserName.Text = AppSession.User.Name;
 
             // Me: rename LoadDummyUsers to LoadUsers, add hidden colUserId column, fill the grid from Username

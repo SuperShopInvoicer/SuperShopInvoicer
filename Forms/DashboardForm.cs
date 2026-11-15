@@ -14,6 +14,7 @@ namespace SuperShopInvoicer.Forms
         public DashboardForm()
         {
             InitializeComponent();
+            ShowInTaskbar = true;
 
             lblUserName.Text = AppSession.User.Name;
             if (!AppSession.User.IsAdmin)
@@ -31,17 +32,17 @@ namespace SuperShopInvoicer.Forms
 
         private void btnInProgress_Click(object sender, EventArgs e)
         {
-            new InProgressForm().ShowDialog();
+            new InProgressForm().ShowDialog(this);
         }
 
         private void btnCompleted_Click(object sender, EventArgs e)
         {
-            new CompletedForm().ShowDialog();
+            new CompletedForm().ShowDialog(this);
         }
 
         private void btnSearch_Click(object sender, EventArgs e)
         {
-            new SearchForm().ShowDialog();
+            new SearchForm().ShowDialog(this);
         }
 
         private void btnPowerBi_Click(object sender, EventArgs e)
@@ -51,12 +52,12 @@ namespace SuperShopInvoicer.Forms
 
         private void btnUserSettings_Click(object sender, EventArgs e)
         {
-            new UserSettingsForm().ShowDialog();
+            new UserSettingsForm().ShowDialog(this);
         }
 
         private void btnEditUsers_Click(object sender, EventArgs e)
         {
-            new EditUsersForm().ShowDialog();
+            new EditUsersForm().ShowDialog(this);
         }
     }
 }
