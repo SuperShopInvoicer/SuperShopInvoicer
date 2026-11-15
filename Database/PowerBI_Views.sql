@@ -45,7 +45,7 @@ SELECT
     SUM(CASE WHEN wo.Status = 'Completed' THEN 1 ELSE 0 END)      AS CompletedCount,
     MIN(wo.StartedAt)                                             AS FirstVisit,
     MAX(wo.StartedAt)                                             AS LastVisit,
-    SUM(CASE WHEN wo.Status = 'Completed' THEN wo.TotalDue ELSE 0 END) AS TotalSpent
+    SUM(CASE WHEN wo.Status = 'Completed' THEN wo.Subtotal + wo.CardFees ELSE 0 END) AS TotalSpent
 FROM dbo.Customers  AS c
 JOIN dbo.WorkOrders AS wo ON wo.CustomerID = c.CustomerID
 GROUP BY c.CustomerID, c.FirstName, c.LastName, c.Phone
@@ -67,7 +67,7 @@ WITH Completed AS
         CAST(wo.CompletedAt AS DATE) AS CompletionDate,
         wo.Subtotal,
         wo.CardFees,
-        wo.TotalDue,
+        wo.Subtotal + wo.CardFees AS TotalDue,
         ISNULL((SELECT SUM(CAST(l.LaborHours AS DECIMAL(18, 2)) * l.HourlyRate)
                 FROM dbo.WorkOrderLabor AS l WHERE l.WorkOrderID = wo.WorkOrderID), 0) AS LaborRevenue,
         ISNULL((SELECT SUM(CAST(p.Quantity AS DECIMAL(18, 2)) * p.UnitPrice)
