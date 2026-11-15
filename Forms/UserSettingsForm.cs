@@ -10,6 +10,7 @@ namespace SuperShopInvoicer.Forms
         public UserSettingsForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             lblUsernameValue.Text = "Username: " + AppSession.User.Name;
             lblRoleValue.Text = "Role: " + (AppSession.User.IsAdmin ? "Admin" : "Employee");
         }

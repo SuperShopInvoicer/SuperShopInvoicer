@@ -10,7 +10,7 @@ namespace SuperShopInvoicer.Forms
         #region Windows Form Designer generated code
 
         private System.ComponentModel.IContainer? components = null;
-        private TextBox txtEmployeeNumber;
+        private ComboBox txtEmployeeNumber;
         private TextBox txtFirstName;
         private TextBox txtLastName;
         private Button btnAdd;
@@ -30,7 +30,8 @@ namespace SuperShopInvoicer.Forms
             lbl0.Text = "Employee number";
             lbl0.Location = new Point(22, 25);
             lbl0.Size = new Size(410, 20);
-            txtEmployeeNumber = new TextBox();
+            txtEmployeeNumber = new ComboBox();
+            txtEmployeeNumber.DropDownStyle = ComboBoxStyle.DropDownList;
             txtEmployeeNumber.Name = "txtEmployeeNumber";
             txtEmployeeNumber.Location = new Point(22, 47);
             txtEmployeeNumber.Size = new Size(410, 27);
@@ -41,6 +42,7 @@ namespace SuperShopInvoicer.Forms
             lbl1.Location = new Point(22, 88);
             lbl1.Size = new Size(410, 20);
             txtFirstName = new TextBox();
+            txtFirstName.ReadOnly = true;
             txtFirstName.Name = "txtFirstName";
             txtFirstName.Location = new Point(22, 110);
             txtFirstName.Size = new Size(410, 27);
@@ -51,6 +53,7 @@ namespace SuperShopInvoicer.Forms
             lbl2.Location = new Point(22, 151);
             lbl2.Size = new Size(410, 20);
             txtLastName = new TextBox();
+            txtLastName.ReadOnly = true;
             txtLastName.Name = "txtLastName";
             txtLastName.Location = new Point(22, 173);
             txtLastName.Size = new Size(410, 27);

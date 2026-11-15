@@ -12,6 +12,9 @@ namespace SuperShopInvoicer.Forms
         public SearchForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
+            colDate.HeaderText = "Date Started";
+            dgvResults.Columns.Insert(colDate.Index + 1, new DataGridViewTextBoxColumn { Name = "colDateCompleted", HeaderText = "Date Completed" });
             AcceptButton = btnSearch; // pressing Enter causes Search
             lblUserName.Text = AppSession.User.Name;
             cmbSearchBy.Items.AddRange(new object[] { "Customer Name", "Phone", "Work Order #", "VIN" });
@@ -22,6 +25,7 @@ namespace SuperShopInvoicer.Forms
             cmbSearchBy.SelectedIndexChanged += cmbSearchBy_SelectedIndexChanged;
 
             // Show all saved work orders when the search box is empty.
+            StatusPins.SetupGrid(dgvResults);
             LoadSearchResults();
         }
 
@@ -110,18 +114,14 @@ namespace SuperShopInvoicer.Forms
                 row.Cells["colStatus"].Value = order.Status;
                 row.Cells["colWorkNumber"].Value = order.WorkOrderId.ToString();
                 row.Cells["colDate"].Value = order.StartedAt.ToString("yyyy-MM-dd");
+                row.Cells["colDateCompleted"].Value = order.CompletedAt?.ToString("yyyy-MM-dd") ?? "";
                 row.Cells["colCustomerName"].Value =
                     order.Customer.FirstName + " " + order.Customer.LastName;
                 row.Cells["colVehicleModel"].Value =
                     order.Vehicle.ModelYear + " " + order.Vehicle.Make + " " + order.Vehicle.Model;
 
                 // Use the same simple status colors as the original form.
-                if (order.Status == "Completed")
-                    row.Cells["colStatus"].Style.BackColor = Color.LightGreen;
-                else if (order.Status == "Open")
-                    row.Cells["colStatus"].Style.BackColor = Color.Gold;
-                else
-                    row.Cells["colStatus"].Style.BackColor = Color.LightSkyBlue;
+                StatusPins.ShowStatus(row, order);
             }
         }
 
@@ -154,7 +154,6 @@ namespace SuperShopInvoicer.Forms
 
             LoadSearchResults();
         }
-
         private void dgvResults_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             // TODO (EF Core): WorkOrderService.GetWorkOrder(workOrderId) is called inside the work order form

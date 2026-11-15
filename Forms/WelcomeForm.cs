@@ -52,14 +52,14 @@ namespace SuperShopInvoicer.Forms
         {
             var signIn = new SignInForm();
             this.Hide(); // don't leave Welcome open behind Sign In / Dashboard
-            signIn.ShowDialog();
+            signIn.ShowDialog(this);
             this.Show(); // back to Welcome after Cancel or Sign Out
         }
 
         private void btnCreateAccount_Click(object sender, EventArgs e)
         {
             var createAccount = new CreateAccountForm();
-            createAccount.ShowDialog();
+            createAccount.ShowDialog(this);
         }
     }
 }

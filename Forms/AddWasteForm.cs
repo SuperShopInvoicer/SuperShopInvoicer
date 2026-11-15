@@ -8,6 +8,7 @@ namespace SuperShopInvoicer.Forms
         public AddWasteForm()
         {
             InitializeComponent();
+            ShowInTaskbar = false;
             btnAdd.Click += btnAdd_Click;
         }
 
