@@ -57,16 +57,18 @@ public static class AccountService
     {
         var now = DateTime.Now;
 
-        var sha256 = SHA256.Create();
-        var accessCodeHash = Convert.ToHexStringLower(sha256.ComputeHash(Encoding.UTF8.GetBytes(accessCode)));
+        // TODO: We don't have UI functions to generate access codes.
+        //       The access code in our test database is stored in plaintext, so just look for that for now.
+        // var sha256 = SHA256.Create();
+        // var accessCodeHash = Convert.ToHexStringLower(sha256.ComputeHash(Encoding.UTF8.GetBytes(accessCode)));
 
         using (var db = DatabaseService.CreateContext())
         {
             var registrationAccessCode = db.RegistrationAccessCodes
                 .FirstOrDefault(
-                    e => e.AccessCodeHash == accessCodeHash
+                    e => e.AccessCodeHash == accessCode // TODO: Change this to the access code hash in the future
                         && e.IsUsed == false
-                        && e.ExpiresAt > now
+                        && (e.ExpiresAt > now || e.ExpiresAt == null)
                 );
 
             // TODO: Make custom exceptions
